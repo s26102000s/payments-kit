@@ -1,0 +1,51 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>payments-kit + Stripe (test mode)</title>
+    <style>
+      body { font-family: system-ui; max-width: 480px; margin: 40px auto; }
+      button { margin-top: 16px; padding: 10px 16px; }
+      pre { background: #f4f4f4; padding: 8px; white-space: pre-wrap; }
+    </style>
+    <script src="https://js.stripe.com/v3/"></script>
+  </head>
+  <body>
+    <h1>Pay $19.99 (test mode)</h1>
+    <p>Test card: <code>4242 4242 4242 4242</code>, any future date, any CVC.</p>
+    <form id="form">
+      <div id="payment-element"></div>
+      <button id="pay">Pay</button>
+    </form>
+    <pre id="log"></pre>
+
+    <script type="module">
+      import { createPaymentsClient } from '/client.js';
+      const log = (m) => (document.getElementById('log').textContent += m + '\n');
+      const client = createPaymentsClient({ baseUrl: '/payments' });
+
+      const methods = await client.listMethods();
+      log('Enabled methods: ' + methods.map((m) => m.id).join(', '));
+
+      const payment = await client.createIntent({ providerId: 'stripe' });
+      const { clientSecret, publishableKey } = payment.clientAction;
+
+      const stripe = Stripe(publishableKey);
+      const elements = stripe.elements({ clientSecret });
+      elements.create('payment').mount('#payment-element');
+
+      document.getElementById('form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const { error } = await stripe.confirmPayment({
+          elements,
+          redirect: 'if_required',
+          confirmParams: { return_url: location.href },
+        });
+        if (error) return log('Error: ' + error.message);
+        log('Submitted. Waiting for the webhook to confirm...');
+        const settled = await client.waitForSettled(payment.id, { timeoutMs: 30000 });
+        log('Server says status: ' + settled.status);
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,19 @@
+{
+    "name":  "example-node-js",
+    "private":  true,
+    "type":  "module",
+    "scripts":  {
+                    "start":  "node server.mjs",
+                    "smoke":  "node smoke.mjs \u0026\u0026 node smoke.cjs",
+                    "verify":  "node verify.mjs"
+                },
+    "dependencies":  {
+                         "@payments-kit/client":  "workspace:*",
+                         "@payments-kit/core":  "workspace:*",
+                         "@payments-kit/provider-mock":  "workspace:*",
+                         "@payments-kit/server":  "workspace:*"
+                     },
+    "volta":  {
+                  "extends":  "../../package.json"
+              }
+}

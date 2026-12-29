@@ -1,0 +1,18 @@
+{
+    "name":  "example-stripe",
+    "private":  true,
+    "type":  "module",
+    "scripts":  {
+                    "start":  "node --env-file=.env server.mjs"
+                },
+    "dependencies":  {
+                         "@payments-kit/client":  "workspace:*",
+                         "@payments-kit/core":  "workspace:*",
+                         "@payments-kit/provider-stripe":  "workspace:*",
+                         "@payments-kit/server":  "workspace:*",
+                         "stripe":  "*"
+                     },
+    "volta":  {
+                  "extends":  "../../package.json"
+              }
+}

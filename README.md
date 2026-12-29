@@ -1,0 +1,245 @@
+# payments-kit
+
+Pluggable payment gateways for Node. A small core, one adapter per gateway, and a separate browser SDK.
+Secrets stay on the server. Works from TypeScript and plain JavaScript (ESM and CommonJS).
+
+## Packages
+
+| Package | Runs on | Purpose |
+|---|---|---|
+| `@payments-kit/core` | server | Provider contract, registry, enable/disable, normalized statuses, idempotency, webhook dedupe, store interface |
+| `@payments-kit/provider-stripe` | server | Stripe adapter (PaymentIntents, capture, cancel, refund, webhooks) |
+| `@payments-kit/provider-razorpay` | server | Razorpay adapter (Orders, capture, refund, webhooks), no SDK dependency |
+| `@payments-kit/provider-mock` | server | In-memory gateway for development and tests |
+| `@payments-kit/store-sql` | server | `PaymentStore` for any SQL database (Postgres, MySQL, SQLite) through a tiny executor interface |
+| `@payments-kit/server` | server | Web-standard `Request`/`Response` handler with pluggable authentication, plus `/node` adapter for Node http and Express |
+| `@payments-kit/client` | browser | Fetch-based SDK, zero dependencies, no secrets |
+| `@payments-kit/react` | browser | `PaymentsProvider`, `usePaymentMethods`, `useCreatePayment` |
+
+Install only what you use. Unused gateways add no code.
+
+**Docs:** each package has its own README (linked in the table below), and [docs/recipes.md](docs/recipes.md)
+shows full combinations: Express + Stripe + Postgres + React, Next.js + Razorpay + MySQL, several gateways
+chosen per request, your own gateway, your own database (incl. MongoDB and Cloudflare D1), CommonJS, edge
+runtimes, and testing.
+
+| README | |
+|---|---|
+| [core](packages/core/README.md) | API, statuses, errors, reconciliation, custom gateways, conformance suites |
+| [server](packages/server/README.md) | Routes, auth, rate limiting, Express / Next.js / Hono / Bun / Workers |
+| [provider-stripe](packages/provider-stripe/README.md) · [provider-razorpay](packages/provider-razorpay/README.md) · [provider-mock](packages/provider-mock/README.md) | Gateway setup, webhooks, mapping |
+| [store-sql](packages/store-sql/README.md) | Postgres, MySQL, SQLite, any SQL via an executor |
+| [client](packages/client/README.md) · [react](packages/react/README.md) | Browser SDK, Stripe Elements and Razorpay Checkout hand-off, hooks |
+
+## Server
+
+```js
+import { createPayments } from '@payments-kit/core';
+import { stripeProvider } from '@payments-kit/provider-stripe';
+import { createPaymentsHandler } from '@payments-kit/server';
+import { toNodeListener } from '@payments-kit/server/node';
+
+const payments = createPayments({
+  providers: [
+    stripeProvider({
+      secretKey: process.env.STRIPE_SECRET_KEY,
+      webhookSecret: process.env.STRIPE_WEBHOOK_SECRET,
+      publishableKey: process.env.STRIPE_PUBLISHABLE_KEY,
+    }),
+  ],
+  enabled: ['stripe'], // or (providerId, ctx) => boolean for per-country / per-tenant rules
+  // store: yourDatabaseStore,  // implement PaymentStore; the default is in-memory
+});
+
+const handler = createPaymentsHandler({
+  payments,
+  authenticate: bearerAuth((token) => verifyMyJwt(token)), // your method, see "Authentication" below
+  // The server decides the amount. Never trust one sent by the browser.
+  resolveIntent: async ({ body, principal }) => {
+    const order = await db.orders.get(body.orderId, principal.id);
+    return { amount: order.totalMinor, currency: order.currency, orderId: order.id };
+  },
+});
+
+app.use('/payments', toNodeListener(handler)); // Express: mount BEFORE express.json()
+// Next.js / Bun / Deno / Workers: export `handler` directly (Request -> Response)
+```
+
+Routes: `GET /methods`, `POST /intents`, `GET /intents/:id`, `POST /webhooks/:provider`.
+
+## Authentication and access control
+
+You choose the method. The handler never assumes one, and it refuses to start unless you pass
+`authenticate` or explicitly set `allowAnonymous: true`.
+
+```js
+// Bearer token / JWT / session id
+authenticate: bearerAuth(async (token) => {
+  const claims = await verifyJwt(token);           // your JWT library
+  return claims ? { id: claims.sub } : null;
+}),
+// API key header (service to service)
+authenticate: apiKeyAuth((key) => keys.get(key) ?? null),
+// Cookie session, mTLS, anything: any function (Request) => Principal | null
+authenticate: async (request) => getSessionUser(request.headers.get('cookie')),
+```
+
+- A **principal** is `{ id, ...anything }`. Payments are stamped with `owner = principal.id`.
+- By default only the owner can read a payment. Others get `404`, so ids cannot be probed.
+- Override with `authorize({ action, principal, request, providerId?, payment? })` where `action` is
+  `methods.list`, `intent.create` or `intent.read`. Return `false` to deny (403, or 404 for reads).
+- `rateLimit({ action, principal, request })` returning `false` gives `429`. Plug in any limiter.
+- Idempotency keys are namespaced per principal, so one user cannot replay another user's key.
+- **Webhooks skip `authenticate`.** The gateway's signature is their credential.
+- Cookie-based auth needs CSRF protection on `POST /intents`. That belongs to your app.
+
+## Storage (any database)
+
+The default store is in memory. For production, pick a store:
+
+```js
+import { createSqlStore, fromPg, migrate } from '@payments-kit/store-sql';
+import pg from 'pg';
+
+const executor = fromPg(new pg.Pool({ connectionString: process.env.DATABASE_URL }));
+await migrate(executor, 'postgres');            // creates 2 tables; safe to re-run
+const store = createSqlStore({ executor, dialect: 'postgres' });
+createPayments({ providers: [...], store });
+```
+
+| Database | Adapter | Dialect |
+|---|---|---|
+| PostgreSQL (and compatible) | `fromPg(pool)` | `'postgres'` |
+| MySQL / MariaDB | `fromMysql2(pool)` | `'mysql'` |
+| SQLite (node:sqlite, better-sqlite3) | `fromSqlite(db)` | `'sqlite'` |
+| Any other SQL database | write a `SqlExecutor`: two functions, `run` and `all` | closest dialect |
+| MongoDB, DynamoDB, Redis... | implement `PaymentStore` yourself | n/a |
+
+`getSchemaSql(dialect, prefix)` returns the DDL if you prefer your own migration tool.
+
+**Writing your own store.** Implement `PaymentStore` and prove it:
+
+```ts
+import { runStoreConformance } from '@payments-kit/core/testing';
+runStoreConformance({ create: () => new MyStore(emptyDatabase()), test: { describe, it, expect } });
+```
+
+The suite checks the guarantees the core relies on, under concurrent callers: one record per idempotency key,
+exactly one winner per versioned update, and an event marked processed exactly once. These need a database
+constraint or conditional write, not read-then-write in your code.
+
+## Browser
+
+```js
+import { createPaymentsClient } from '@payments-kit/client';
+
+const client = createPaymentsClient({ baseUrl: '/api/payments' });
+const methods = await client.listMethods();                       // only enabled ones, public config only
+const payment = await client.createIntent({ providerId: 'stripe', orderId });
+// payment.clientAction.clientSecret + publishableKey -> hand to Stripe.js / Elements
+await client.waitForSettled(payment.id);                          // webhook-confirmed status
+```
+
+## Bring your own gateway
+
+Implement `PaymentProvider` from `@payments-kit/core` and pass it in `providers`. Verify it with the conformance suite:
+
+```ts
+import { runProviderConformance } from '@payments-kit/core/testing';
+runProviderConformance({ create: () => myGateway(), invalidWebhook, test: { describe, it, expect } });
+```
+
+## Behavior to know
+
+- **Webhooks are the source of truth.** Signatures are verified over the raw body. Duplicate events are ignored, and out-of-order events cannot move a payment backwards.
+- **Disabling a provider blocks new payments only.** Its webhooks still settle in-flight payments.
+- **Amounts** are integers in minor units (cents, paise).
+- **Idempotency:** send an `Idempotency-Key` header (the React hook does this) and retries return the same payment.
+- **Persistence:** the default store is in-memory. Use a real `PaymentStore` in production, with a unique constraint on `(providerId, idempotencyKey)`.
+
+## Operations
+
+**Reconciliation** repairs payments whose webhooks were lost, by asking the gateway directly:
+
+```js
+import { startReconciler } from '@payments-kit/core';
+const stop = startReconciler(payments, { intervalMs: 5 * 60_000 }); // long-running servers
+// Serverless: call `await payments.reconcile()` from a scheduled job (cron) instead.
+```
+
+It syncs payments stuck in `pending`, `requires_action` or `processing` for 15+ minutes and gives up after 7 days
+(all configurable). Running it on several servers is safe but unnecessary.
+
+**Logging.** `log` on the handler gets one entry per request (`method`, route pattern, `status`, `durationMs`,
+`principalId`, `providerId`, `errorCode`), with no headers, bodies, query strings or ids. For anything else,
+`redact(value)` from core masks secret-looking fields and known formats (`sk_…`, `whsec_…`, client secrets, Bearer tokens).
+The library itself never logs.
+
+**Rate limiting.** `rateLimit: createMemoryRateLimiter({ windowMs: 60_000, max: 60 })` limits per principal, else per
+client IP. It is per process; for several servers, put Redis (or similar) behind the same `(ctx) => boolean` signature.
+Webhooks are not limited by default.
+
+## Gateway notes
+
+| | Stripe | Razorpay |
+|---|---|---|
+| Our `providerPaymentId` | PaymentIntent id | Order id (one order, many attempts) |
+| Browser gets | `clientSecret` + publishable key | `keyId` + `orderId` (`clientAction.type === 'custom'`) |
+| Cancel | yes | no (Razorpay auto-refunds uncaptured payments; reported as `canceled`) |
+| Idempotency at gateway | all writes | refunds (`X-Refund-Idempotency`); orders have none, but an order can never be paid twice |
+| Local webhooks | `stripe listen` | needs a public HTTPS URL; Razorpay rejects localhost and ngrok |
+
+A failed attempt is not final: both gateways let the customer retry, so `failed` can still become `authorized` or `captured`.
+
+## Status and production checklist
+
+Verified:
+- Unit and integration tests (memory, SQLite, PostgreSQL 17, MySQL 8), lint, typecheck, ESM + CommonJS from plain JS.
+- Stripe against real test mode: create, capture, cancel, partial/full refund, `sync()`, real signed webhook delivery
+  through the Stripe CLI, duplicate delivery ignored, forged webhook rejected.
+- Publish dry run: tarballs contain only `dist`, the package README and `package.json`, `workspace:` ranges are
+  rewritten, exports pass publint and are-the-types-wrong for `require`, `import` and bundlers.
+- Razorpay against real test mode: order creation, idempotency, error mapping, and a Checkout payment
+  (including a failed-then-retried order) settled through `reconcile()`.
+
+Not verified yet:
+- [ ] Razorpay webhook delivery (needs a public HTTPS URL) and Razorpay refunds against the real API.
+- [ ] The Stripe Payment Element page clicked through in a browser.
+- [ ] Framework mounts other than plain Node (Express, Next.js, Hono, Bun, Deno, Workers), MongoDB and D1 stores:
+      documented in [docs/recipes.md](docs/recipes.md) as sketches.
+- [ ] Automated tests for `@payments-kit/react`.
+
+Before publishing:
+- [ ] Own the `@payments-kit` npm organization (the names are free today), or rename the scope.
+- [ ] Add `repository` / `homepage` fields once the GitHub repository exists.
+- [ ] First commit, a changeset, then `pnpm release`.
+
+Your app still owns: a real `authenticate`, a database store, HTTPS, CSRF protection for cookie sessions,
+and admin routes for capture / refund behind your own authorization.
+
+## Development
+
+Node 26.15.1 (pinned for Volta in `package.json`, and in `.nvmrc`) and pnpm 10.
+
+```
+volta install pnpm@10      # needs VOLTA_FEATURE_PNPM=1
+pnpm install
+pnpm lint && pnpm build && pnpm typecheck && pnpm test
+pnpm --filter example-node-js smoke
+```
+
+Database tests run when `TEST_POSTGRES_URL` / `TEST_MYSQL_URL` are set (CI sets both).
+
+TypeScript is pinned to 6.x because tsup's `.d.ts` bundler does not support TypeScript 7 yet.
+
+## License
+
+Licensed under either of
+
+- Apache License, Version 2.0 ([LICENSE-APACHE](LICENSE-APACHE) or https://www.apache.org/licenses/LICENSE-2.0)
+- MIT license ([LICENSE-MIT](LICENSE-MIT) or https://opensource.org/licenses/MIT)
+
+at your option. Both are free for any use, including commercial and closed-source products.
+
+Unless you explicitly state otherwise, any contribution you intentionally submit for inclusion in this project,
+as defined in the Apache-2.0 license, shall be dual licensed as above, without any additional terms or conditions.

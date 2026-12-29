@@ -1,0 +1,47 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>payments-kit + Razorpay (test mode)</title>
+    <style>
+      body { font-family: system-ui; max-width: 480px; margin: 40px auto; }
+      button { margin-top: 16px; padding: 10px 16px; }
+      pre { background: #f4f4f4; padding: 8px; white-space: pre-wrap; }
+    </style>
+    <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  </head>
+  <body>
+    <h1>Pay ₹499 (test mode)</h1>
+    <button id="pay">Pay with Razorpay</button>
+    <pre id="log"></pre>
+
+    <script type="module">
+      import { createPaymentsClient } from '/client.js';
+      const log = (m) => (document.getElementById('log').textContent += m + '\n');
+      const client = createPaymentsClient({ baseUrl: '/payments' });
+      log('Enabled methods: ' + (await client.listMethods()).map((m) => m.id).join(', '));
+
+      document.getElementById('pay').addEventListener('click', async () => {
+        const payment = await client.createIntent({ providerId: 'razorpay' });
+        const { keyId, orderId, amount, currency } = payment.clientAction.data;
+        const checkout = new Razorpay({
+          key: keyId,
+          order_id: orderId,
+          amount,
+          currency,
+          name: 'payments-kit demo',
+          // The browser callback is NOT proof of payment. We only show progress here;
+          // the server decides from the signed webhook (or the reconciler).
+          handler: async () => {
+            log('Checkout finished. Waiting for the server to confirm...');
+            const settled = await client.waitForSettled(payment.id, { timeoutMs: 180000, intervalMs: 3000 });
+            log('Server says status: ' + settled.status);
+          },
+          modal: { ondismiss: () => log('Checkout closed') },
+        });
+        checkout.on('payment.failed', (r) => log('Attempt failed: ' + r.error.description + ' (you can retry)'));
+        checkout.open();
+      });
+    </script>
+  </body>
+</html>

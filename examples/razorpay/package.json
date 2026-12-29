@@ -1,0 +1,17 @@
+{
+  "name": "example-razorpay",
+  "private": true,
+  "type": "module",
+  "volta": {
+    "extends": "../../package.json"
+  },
+  "scripts": {
+    "start": "node --env-file=.env server.mjs"
+  },
+  "dependencies": {
+    "@payments-kit/client": "workspace:*",
+    "@payments-kit/core": "workspace:*",
+    "@payments-kit/provider-razorpay": "workspace:*",
+    "@payments-kit/server": "workspace:*"
+  }
+}

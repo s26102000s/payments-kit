@@ -1,0 +1,30 @@
+{
+  "name": "@payments-kit/provider-mock",
+  "version": "0.0.0",
+  "description": "In-memory mock payment provider for development and tests.",
+  "license": "MIT OR Apache-2.0",
+  "type": "module",
+  "sideEffects": false,
+  "files": ["dist", "LICENSE-MIT", "LICENSE-APACHE"],
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "import": { "types": "./dist/index.d.ts", "default": "./dist/index.js" },
+      "require": { "types": "./dist/index.d.cts", "default": "./dist/index.cjs" }
+    },
+    "./package.json": "./package.json"
+  },
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "build": "tsup src/index.ts --format esm,cjs --dts --clean --sourcemap",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "@payments-kit/core": "workspace:^"
+  },
+  "devDependencies": {
+    "@payments-kit/core": "workspace:*"
+  }
+}
