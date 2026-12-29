@@ -231,10 +231,11 @@ Database tests run when `TEST_POSTGRES_URL` / `TEST_MYSQL_URL` are set (CI sets 
 
 TypeScript is pinned to 6.x because tsup's `.d.ts` bundler does not support TypeScript 7 yet.
 
-## Repository visibility
+## Contributing
 
-This GitHub repository is **private**. The packages are published publicly on npm under `@payments-kit`; their
-Repository / Homepage / Issues links point here and are not publicly accessible until the repository is made public.
+Issues, gateway requests, verification reports and pull requests are welcome. The maintainer reviews every
+change and makes the final decision on what is merged; see [CONTRIBUTING.md](CONTRIBUTING.md),
+[SECURITY.md](SECURITY.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## License
 

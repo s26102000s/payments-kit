@@ -1,0 +1,55 @@
+name: Verification report
+description: You ran a gateway against its real test mode. Tell us how it went.
+labels: [verification]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! Reports from real accounts decide which adapters are marked **Verified**.
+        Use **test-mode keys only**, and **never paste keys or secrets** here; the live-check scripts never print them.
+  - type: dropdown
+    id: gateway
+    attributes:
+      label: Gateway
+      options: [Stripe, Razorpay, Other (say which below)]
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Adapter version
+      placeholder: "@payments-kit/provider-razorpay@0.1.1"
+    validations:
+      required: true
+  - type: dropdown
+    id: result
+    attributes:
+      label: Overall result
+      options: [Everything passed, Some steps failed, Could not run it]
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: live-check output
+      description: Paste the output of the example's live-check.mjs (it contains no secrets).
+      render: text
+    validations:
+      required: true
+  - type: checkboxes
+    id: tried
+    attributes:
+      label: Also tried in a browser
+      options:
+        - label: Paid through the gateway's checkout page and the server reached `captured`
+        - label: Received real webhooks
+        - label: Refunded a payment
+  - type: dropdown
+    id: rating
+    attributes:
+      label: How useful is payments-kit for you?
+      options: ["5 - would use in production", "4", "3", "2", "1 - not useful"]
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else? (what was confusing, what is missing)

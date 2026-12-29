@@ -64,8 +64,10 @@ covered by automated tests.
 
 This package is part of **payments-kit**. See all packages in the [@payments-kit organization on npm](https://www.npmjs.com/org/payments-kit).
 
-## Source code
+## Source code and contributing
 
-The source repository (github.com/s26102000s/payments-kit) is **private** for now, so the Repository, Homepage and
-Issues links on this page are not publicly accessible yet. The published package contains everything needed to use it,
-including type definitions. Licensed under MIT OR Apache-2.0 (see the license files in this package).
+Source: [github.com/s26102000s/payments-kit](https://github.com/s26102000s/payments-kit). Bug reports,
+gateway requests and verification reports from real test accounts are welcome; see
+[CONTRIBUTING.md](https://github.com/s26102000s/payments-kit/blob/main/CONTRIBUTING.md). Security issues:
+[report privately](https://github.com/s26102000s/payments-kit/security/advisories/new).
+Licensed under MIT OR Apache-2.0 (see the license files in this package).

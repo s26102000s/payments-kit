@@ -1,0 +1,41 @@
+name: Bug report
+description: Something does not work as documented
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Security problems: use SECURITY.md (private report), not this form.
+        **Never paste API keys, webhook secrets or customer data.**
+  - type: input
+    id: packages
+    attributes:
+      label: Packages and versions
+      placeholder: "@payments-kit/core@0.1.1, @payments-kit/provider-razorpay@0.1.1"
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Runtime and framework
+      placeholder: "Node 26, Express 5, PostgreSQL 17"
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps or minimal code to reproduce
+      render: js
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or errors (with secrets removed)
+      render: text

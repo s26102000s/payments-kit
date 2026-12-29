@@ -1,0 +1,29 @@
+name: Gateway request
+description: Ask for (or offer to build) support for another payment gateway
+labels: [gateway-wanted]
+body:
+  - type: input
+    id: gateway
+    attributes:
+      label: Gateway
+      placeholder: "PhonePe, Paytm, Cashfree, PayU, BillDesk..."
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why do you need it?
+      description: Your use case, countries, payment methods (UPI, cards, wallets...).
+    validations:
+      required: true
+  - type: checkboxes
+    id: help
+    attributes:
+      label: How can you help?
+      options:
+        - label: I have a sandbox / test account and can run a live check
+        - label: I would like to build the adapter (please wait for the maintainer to agree on the approach first)
+  - type: input
+    id: docs
+    attributes:
+      label: Link to the gateway's API docs
