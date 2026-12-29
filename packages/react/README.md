@@ -57,8 +57,12 @@ function Checkout({ orderId }) {
 | `useCreatePayment()` | `{ create, payment, loading, error, reset }`. One idempotency key per attempt, so double clicks and retries never create two payments; `reset()` starts a new attempt. |
 | `usePaymentsClient()` | The client, for `getPayment` / `waitForSettled`. |
 
-No UI components are included, so it fits any design system. These hooks are type-checked and built, but not yet
-covered by automated tests.
+No UI components are included, so it fits any design system. The hooks are covered by unit tests (loading and
+error states, idempotency key reuse, a new key after `reset()`).
+
+Live demo: [payments-kit-demo.onrender.com/react](https://payments-kit-demo.onrender.com/react) runs the mock,
+Razorpay and Stripe flows through these hooks. The source is
+[examples/demo/react.html](https://github.com/s26102000s/payments-kit/blob/main/examples/demo/react.html).
 
 ## More packages
 

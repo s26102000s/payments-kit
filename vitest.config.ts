@@ -15,10 +15,11 @@ export default defineConfig({
       { find: '@payments-kit/store-sql', replacement: src('store-sql/src/index.ts') },
       { find: '@payments-kit/server', replacement: src('server/src/index.ts') },
       { find: '@payments-kit/client', replacement: src('client/src/index.ts') },
+      { find: '@payments-kit/react', replacement: src('react/src/index.tsx') },
     ],
   },
   test: {
-    include: ['packages/*/test/**/*.test.ts'],
+    include: ['packages/*/test/**/*.test.{ts,tsx}'], // React tests opt in to jsdom with a `@vitest-environment` comment
     environment: 'node',
   },
 });
