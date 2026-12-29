@@ -200,7 +200,8 @@ A failed attempt is not final: both gateways let the customer retry, so `failed`
 Verified:
 - Unit and integration tests (memory, SQLite, PostgreSQL 17, MySQL 8), lint, typecheck, ESM + CommonJS from plain JS.
 - Stripe against real test mode: create, capture, cancel, partial/full refund, `sync()`, real signed webhook delivery
-  through the Stripe CLI, duplicate delivery ignored, forged webhook rejected.
+  through the Stripe CLI, duplicate delivery ignored, forged webhook rejected, and a Payment Element checkout in a
+  browser on the public demo, settled by a real webhook.
 - Publish dry run: tarballs contain only `dist`, the package README and `package.json`, `workspace:` ranges are
   rewritten, exports pass publint and are-the-types-wrong for `require`, `import` and bundlers.
 - Razorpay against real test mode: order creation, idempotency, error mapping, Checkout payments (including a
@@ -208,14 +209,9 @@ Verified:
 
 Not verified yet:
 - [ ] Razorpay refunds against the real API.
-- [ ] The Stripe Payment Element page clicked through in a browser.
 - [ ] Framework mounts other than plain Node (Express, Next.js, Hono, Bun, Deno, Workers), MongoDB and D1 stores:
       documented in [docs/recipes.md](docs/recipes.md) as sketches.
 - [ ] Automated tests for `@payments-kit/react`.
-
-Before publishing:
-- [ ] Own the `@payments-kit` npm organization (the names are free today), or rename the scope.
-- [ ] First commit, a changeset, then `pnpm release`.
 
 Your app still owns: a real `authenticate`, a database store, HTTPS, CSRF protection for cookie sessions,
 and admin routes for capture / refund behind your own authorization.
