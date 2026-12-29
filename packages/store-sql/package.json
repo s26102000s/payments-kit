@@ -1,6 +1,6 @@
 {
   "name": "@payments-kit/store-sql",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "PaymentStore for any SQL database (Postgres, MySQL, SQLite) through a tiny executor interface.",
   "keywords": ["payments-kit", "payments", "payment-gateway", "checkout", "typescript", "nodejs", "database", "sql", "postgres", "postgresql", "mysql", "sqlite"],
   "license": "MIT OR Apache-2.0",

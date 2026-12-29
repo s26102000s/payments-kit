@@ -1,6 +1,6 @@
 {
     "name":  "@payments-kit/client",
-    "version":  "0.1.1",
+    "version":  "0.1.2",
     "description":  "Browser SDK for @payments-kit/server. Framework-agnostic, zero dependencies, holds no secrets.",
   "keywords": ["payments-kit", "payments", "payment-gateway", "checkout", "typescript", "nodejs", "browser", "frontend", "sdk", "fetch"],
     "license": "MIT OR Apache-2.0",

@@ -1,10 +1,16 @@
 # @payments-kit/client
 
+## 0.1.2
+
+### Patch Changes
+
+- Docs: the source repository is now public. READMEs link to the source, the contributing guide and private security reporting.
+
 ## 0.1.1
 
 ### Patch Changes
 
-- Docs: every README now links to the @payments-kit organization on npm. Added npm keywords so the packages show up in search. The source repository is now public, with contributing and security guides.
+- Docs: every README now links to the @payments-kit organization on npm. Added npm keywords so the packages show up in search.
 
 ## 0.1.0
 
