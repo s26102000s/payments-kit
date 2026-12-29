@@ -34,7 +34,7 @@ Install only what you use. Unused gateways add no code.
 | Gateway | Create / pay | Webhooks | Capture | Refunds | `sync()` | Status |
 |---|---|---|---|---|---|---|
 | Stripe | Verified (API + browser) | Verified | Verified | Verified | Verified | **Verified** |
-| Razorpay | Verified (API + browser) | Verified | Tested with fakes | Pending a real-mode test | Verified | **Verified, refunds pending** |
+| Razorpay | Verified (API + browser) | Verified | Tested with fakes | Verified (partial and full) | Verified | **Verified** |
 | Mock | n/a (in memory) | Simulated | Yes | Yes | Yes | For tests and demos |
 | PhonePe, Paytm, Cashfree, PayU, BillDesk | Not built yet | | | | | [Request one](https://github.com/s26102000s/payments-kit/issues/new/choose) or build it with the provider contract |
 
@@ -223,10 +223,10 @@ Verified:
 - Publish dry run: tarballs contain only `dist`, the package README and `package.json`, `workspace:` ranges are
   rewritten, exports pass publint and are-the-types-wrong for `require`, `import` and bundlers.
 - Razorpay against real test mode: order creation, idempotency, error mapping, Checkout payments (including a
-  failed-then-retried order) settled through `reconcile()`, and real signed webhook delivery on the public demo.
+  failed-then-retried order) settled through `reconcile()`, real signed webhook delivery on the public demo, and a
+  partial then full refund through the real refund API.
 
 Not verified yet:
-- [ ] Razorpay refunds against the real API.
 - [ ] Framework mounts other than plain Node (Express, Next.js, Hono, Bun, Deno, Workers), MongoDB and D1 stores:
       documented in [docs/recipes.md](docs/recipes.md) as sketches.
 - [ ] Automated tests for `@payments-kit/react`.
