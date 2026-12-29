@@ -71,8 +71,8 @@ Razorpay needs a public HTTPS URL; it rejects `localhost` and common tunnels suc
 - Errors: 400 `invalid_request` with Razorpay's message, 401 `provider_error` (credentials), 429/5xx/network
   `provider_error` with `retryable: true`.
 
-Verified against real Razorpay test mode: order creation, idempotency, error mapping, Checkout payment
-settled through `reconcile()`. Webhook delivery and refunds are covered by tests against a fake API.
+Verified against real Razorpay test mode: order creation, idempotency, error mapping, Checkout payments,
+`reconcile()` and real webhook delivery. Refunds are covered by tests against a fake API.
 
 ## More packages
 

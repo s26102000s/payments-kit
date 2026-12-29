@@ -3,6 +3,10 @@
 Pluggable payment gateways for Node. A small core, one adapter per gateway, and a separate browser SDK.
 Secrets stay on the server. Works from TypeScript and plain JavaScript (ESM and CommonJS).
 
+**Live demo (test mode):** [payments-kit-demo.onrender.com](https://payments-kit-demo.onrender.com). Try the mock,
+Razorpay and Stripe gateways, with a live feed of webhooks, ignored duplicates and stale updates. It runs on Render's free tier, so the first visit
+after idle time takes about a minute. Source in [examples/demo](examples/demo).
+
 ## Packages
 
 | Package | Runs on | Purpose |
@@ -199,11 +203,11 @@ Verified:
   through the Stripe CLI, duplicate delivery ignored, forged webhook rejected.
 - Publish dry run: tarballs contain only `dist`, the package README and `package.json`, `workspace:` ranges are
   rewritten, exports pass publint and are-the-types-wrong for `require`, `import` and bundlers.
-- Razorpay against real test mode: order creation, idempotency, error mapping, and a Checkout payment
-  (including a failed-then-retried order) settled through `reconcile()`.
+- Razorpay against real test mode: order creation, idempotency, error mapping, Checkout payments (including a
+  failed-then-retried order) settled through `reconcile()`, and real signed webhook delivery on the public demo.
 
 Not verified yet:
-- [ ] Razorpay webhook delivery (needs a public HTTPS URL) and Razorpay refunds against the real API.
+- [ ] Razorpay refunds against the real API.
 - [ ] The Stripe Payment Element page clicked through in a browser.
 - [ ] Framework mounts other than plain Node (Express, Next.js, Hono, Bun, Deno, Workers), MongoDB and D1 stores:
       documented in [docs/recipes.md](docs/recipes.md) as sketches.
