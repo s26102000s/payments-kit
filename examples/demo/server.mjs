@@ -115,8 +115,23 @@ const sessionOf = (request) => {
 };
 
 const AMOUNTS = { mock: { amount: 1999, currency: 'USD' }, razorpay: { amount: 49900, currency: 'INR' }, stripe: { amount: 1999, currency: 'USD' } };
+// Writes (create, refund) are limited tightly; status reads are polled by the page, so they get far more room.
 const perVisitor = createMemoryRateLimiter({ windowMs: 60_000, max: 20 });
+const perVisitorReads = createMemoryRateLimiter({ windowMs: 60_000, max: 240 });
 const global = createMemoryRateLimiter({ windowMs: 60 * 60_000, max: 600, key: () => 'all' });
+const limit = (ctx) => {
+  if (ctx.action === 'intent.read' || ctx.action === 'methods.list') return perVisitorReads(ctx);
+  return perVisitor(ctx) && (ctx.action !== 'intent.create' || global(ctx));
+};
+
+// The payments each visitor created (newest first, at most 10), so the page can list them after a reload.
+const visitorPayments = new Map();
+const rememberPayment = (session, paymentId) => {
+  const ids = [paymentId, ...(visitorPayments.get(session) ?? []).filter((id) => id !== paymentId)].slice(0, 10);
+  visitorPayments.delete(session); // keep Map order = recency
+  visitorPayments.set(session, ids);
+  if (visitorPayments.size > 5000) visitorPayments.delete(visitorPayments.keys().next().value);
+};
 
 const handler = createPaymentsHandler({
   payments,
@@ -129,7 +144,7 @@ const handler = createPaymentsHandler({
     if (!price) throw new Error('No price configured');
     return { ...price, orderId: `demo-${Date.now()}` }; // the server decides the amount
   },
-  rateLimit: (ctx) => perVisitor(ctx) && (ctx.action !== 'intent.create' || global(ctx)),
+  rateLimit: limit,
   log: (entry) => console.log('[http]', JSON.stringify(entry)),
   onError: (error) => console.error('[error]', redact(error)),
 });
@@ -170,6 +185,23 @@ async function app(request) {
   }
 
   if (url.pathname === '/demo/events' && method === 'GET') return json(200, { events });
+
+  // The visitor's own recent payments, with current status (works after a reload or a slow confirmation).
+  if (url.pathname === '/demo/my-payments' && method === 'GET') {
+    const session = sessionOf(request);
+    if (!session) return json(401, { error: { code: 'unauthorized', message: 'Reload the page first' } });
+    if (!perVisitorReads({ action: 'intent.read', principal: { id: session }, request })) {
+      return json(429, { error: { code: 'rate_limited', message: 'Too many requests' } });
+    }
+    const list = [];
+    for (const id of visitorPayments.get(session) ?? []) {
+      const p = await payments.getPayment(id);
+      if (p && p.owner === session) {
+        list.push({ id: p.id, providerId: p.providerId, status: p.status, amount: p.amount, refundedAmount: p.refundedAmount, currency: p.currency, createdAt: p.createdAt });
+      }
+    }
+    return json(200, { payments: list });
+  }
 
   // The mock gateway's "checkout": simulate the gateway calling our webhook, twice, to show de-duplication.
   if (url.pathname === '/demo/mock/complete' && method === 'POST') {
@@ -229,6 +261,11 @@ async function app(request) {
 async function route(request) {
   const url = new URL(request.url);
   const response = await handler(request);
+  if (url.pathname === '/payments/intents' && response.status === 201) {
+    const session = sessionOf(request);
+    const created = await response.clone().json().catch(() => null);
+    if (session && created?.payment?.id) rememberPayment(session, created.payment.id);
+  }
   const match = url.pathname.match(/^\/payments\/webhooks\/([^/]+)$/);
   if (match && request.method.toUpperCase() === 'POST') {
     const body = await response.clone().json().catch(() => ({}));

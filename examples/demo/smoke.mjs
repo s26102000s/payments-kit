@@ -56,6 +56,19 @@ try {
   assert.equal(created.payment.amount, 1999);
   step('payment created with the server-side amount (1999), client amount ignored');
 
+  // 4b. Polling status like the page does (40 reads in a row) is not rate limited.
+  for (let i = 0; i < 40; i++) {
+    assert.equal((await fetch(`${BASE}/payments/intents/${created.payment.id}`, as(cookie))).status, 200, `read ${i + 1} was limited`);
+  }
+  step('40 status reads in a row are not rate limited (the page polls)');
+
+  // 4c. "Your payments" lists it for its owner only.
+  const mine = await (await fetch(`${BASE}/demo/my-payments`, as(cookie))).json();
+  assert.equal(mine.payments[0].id, created.payment.id);
+  const theirs = await (await fetch(`${BASE}/demo/my-payments`, as('pkdemo=00000000-0000-4000-8000-000000000000'))).json();
+  assert.deepEqual(theirs.payments, []);
+  step('"Your payments" lists the payment for its owner and nothing for others');
+
   // 5. Another visitor cannot see it.
   const other = 'pkdemo=00000000-0000-4000-8000-000000000000';
   assert.equal((await fetch(`${BASE}/payments/intents/${created.payment.id}`, as(other))).status, 404);

@@ -39,6 +39,9 @@
         <div id="checkout"></div>
         <h3>Status</h3>
         <pre id="status">Pick a gateway to start.</pre>
+        <h3>Your payments</h3>
+        <p class="muted">Your last 10 payments in this browser, updated every few seconds. Refund captured ones here.</p>
+        <div id="mine" class="log">None yet.</div>
         <details>
           <summary>Test payment details</summary>
           <ul>
@@ -80,38 +83,64 @@
 
       const FINAL_SUCCESS = ['captured', 'partially_refunded', 'refunded'];
 
+      const SETTLED = ['authorized', 'captured', 'failed', 'canceled', 'partially_refunded', 'refunded'];
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+      // Polls until the payment settles. Temporary errors (network, server waking up) never stop it.
       async function settle(payment, method) {
-        setStatus(`Waiting for the server to confirm ${payment.id.slice(0, 8)}…`);
-        const settled = await client.waitForSettled(payment.id, { intervalMs: 2000, timeoutMs: 180000 });
-        setStatus(`Payment ${settled.id.slice(0, 8)}: ${settled.status} (${money(settled)})` +
-          (['pending', 'requires_action', 'processing'].includes(settled.status)
-            ? '\nStill waiting. Without a webhook, the reconciler confirms it within about 2 minutes.' : ''));
-        if (FINAL_SUCCESS.includes(settled.status)) showRefunds(settled, method);
-        return settled;
+        const started = Date.now();
+        let current = payment;
+        while (Date.now() - started < 5 * 60_000) {
+          try {
+            current = await client.getPayment(payment.id);
+          } catch {
+            /* keep polling */
+          }
+          if (SETTLED.includes(current.status)) break;
+          const waited = Math.round((Date.now() - started) / 1000);
+          setStatus(`Waiting for the server to confirm ${payment.id.slice(0, 8)}… (${waited}s)` +
+            (waited > 20 ? '\nNo webhook yet. The reconciler asks the gateway directly within about 2 minutes.' : ''));
+          await sleep(3000);
+        }
+        setStatus(`Payment ${current.id.slice(0, 8)}: ${current.status} (${money(current)})` +
+          (SETTLED.includes(current.status) ? '' : '\nStill not confirmed. Its status keeps updating under "Your payments".'));
+        refreshMine();
+        if (FINAL_SUCCESS.includes(current.status)) showRefunds(current, method);
+        return current;
       }
 
-      function showRefunds(payment, method) {
-        const refund = (part) => async () => {
-          for (const b of $('checkout').querySelectorAll('button')) b.disabled = true;
-          setStatus(`Refunding ${part === 'half' ? 'half' : 'the rest'} of ${payment.id.slice(0, 8)}…`);
-          const res = await fetch('/demo/refund', {
-            method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ paymentId: payment.id, part }),
-          });
-          const body = await res.json().catch(() => ({}));
-          if (!res.ok) {
-            setStatus(`Refund failed: ${body.error?.message ?? res.status}`);
-            return showRefunds(payment, method);
-          }
-          const p = { ...payment, ...body.payment };
-          setStatus(`Payment ${p.id.slice(0, 8)}: ${p.status}, refunded ${money({ ...p, amount: p.refundedAmount })} of ${money(p)}`);
-          showRefunds(p, method);
+      async function doRefund(payment, part) {
+        setStatus(`Refunding ${part === 'half' ? 'half' : 'the rest'} of ${payment.id.slice(0, 8)}…`);
+        const res = await fetch('/demo/refund', {
+          method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ paymentId: payment.id, part }),
+        });
+        const body = await res.json().catch(() => ({}));
+        refreshMine();
+        if (!res.ok) {
+          setStatus(`Refund failed: ${body.error?.message ?? res.status}`);
+          return payment;
+        }
+        const p = { ...payment, ...body.payment };
+        setStatus(`Payment ${p.id.slice(0, 8)}: ${p.status}, refunded ${money({ ...p, amount: p.refundedAmount })} of ${money(p)}`);
+        return p;
+      }
+
+      const refundButtons = (payment, after) => {
+        const go = (part) => async (event) => {
+          event.target.parentElement.querySelectorAll('button').forEach((b) => (b.disabled = true));
+          after(await doRefund(payment, part));
         };
         const buttons = [];
-        if (payment.status === 'captured') buttons.push(el('button', { textContent: 'Refund half', onclick: refund('half') }));
+        if (payment.status === 'captured') buttons.push(el('button', { textContent: 'Refund half', onclick: go('half') }));
         if (['captured', 'partially_refunded'].includes(payment.status)) {
-          buttons.push(el('button', { textContent: payment.status === 'captured' ? 'Refund all' : 'Refund the rest', onclick: refund('rest') }));
+          buttons.push(el('button', { textContent: payment.status === 'captured' ? 'Refund all' : 'Refund the rest', onclick: go('rest') }));
         }
+        return buttons;
+      };
+
+      function showRefunds(payment, method) {
+        const buttons = refundButtons(payment, (p) => showRefunds(p, method));
         $('checkout').replaceChildren(
           el('p', { textContent: payment.status === 'refunded'
             ? 'Fully refunded. This is a final status: nothing can change it any more.'
@@ -174,6 +203,27 @@
         }
       }
 
+      let mineBusy = false;
+      async function refreshMine() {
+        if (mineBusy) return;
+        mineBusy = true;
+        try {
+          const res = await fetch('/demo/my-payments', { credentials: 'same-origin' });
+          if (!res.ok) return;
+          const { payments } = await res.json();
+          if (!payments.length) return;
+          // Do not redraw while a refund is in flight (its buttons are disabled).
+          if ($('mine').querySelector('button:disabled')) return;
+          $('mine').replaceChildren(...payments.map((p) => el('div', { className: 'row' }, [
+            el('span', { textContent: `${p.providerId.padEnd(9)} #${p.id.slice(0, 8)}  ${p.status.padEnd(18)} ${money(p)}` +
+              (p.refundedAmount ? `  refunded ${money({ ...p, amount: p.refundedAmount })}` : '') + '  ' }),
+            ...refundButtons(p, () => refreshMine()),
+          ])));
+        } catch { /* keep the last view */ } finally {
+          mineBusy = false;
+        }
+      }
+
       async function refreshEvents() {
         try {
           const { events } = await (await fetch('/demo/events')).json();
@@ -194,7 +244,8 @@
         ...Object.entries(info.webhookUrls).map(([id, url]) => `${id} webhook: ${url}${info.webhookSecretsSet[id] ? '' : '  (no secret set: reconciler only)'}`),
       ].join('\n');
       refreshEvents();
-      setInterval(refreshEvents, 3000);
+      refreshMine();
+      setInterval(() => { refreshEvents(); refreshMine(); }, 3000);
     </script>
   </body>
 </html>
