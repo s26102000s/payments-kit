@@ -217,14 +217,20 @@ export function createPaymentsHandler(options: PaymentsHandlerOptions) {
       if (resource === 'webhooks' && param && segments.length === 2 && method === 'POST') {
         meta.route = '/webhooks/:provider';
         meta.action = 'webhook';
-        meta.providerId = decodeURIComponent(param);
+        let webhookProvider: string;
+        try {
+          webhookProvider = decodeURIComponent(param);
+        } catch {
+          return fail(404, 'provider_not_found', 'Unknown provider'); // malformed %-escape in the path
+        }
+        meta.providerId = webhookProvider;
         if (rateLimit && !(await rateLimit({ action: 'webhook', principal: null, request }))) {
           return fail(429, 'rate_limited', 'Too many requests');
         }
         const rawBody = await request.text();
         const headers: Record<string, string> = {};
         request.headers.forEach((value, key) => (headers[key.toLowerCase()] = value));
-        const result = await payments.handleWebhook(decodeURIComponent(param), { rawBody, headers });
+        const result = await payments.handleWebhook(webhookProvider, { rawBody, headers });
         return json(200, { received: true, handled: result.handled });
       }
 
@@ -274,9 +280,14 @@ export function createPaymentsHandler(options: PaymentsHandlerOptions) {
 
         const context = await resolveContext?.({ request, principal });
         const input = await resolveIntent({ request, body, providerId, principal });
-        // Keys are namespaced per caller so one user can never replay another user's key.
+        // Keys are namespaced per caller so one user can never replay another user's key. The id's length is part
+        // of the key, so ("a", "b:c") and ("a:b", "c") cannot produce the same string.
         const headerKey = request.headers.get('idempotency-key');
-        const idempotencyKey = headerKey ? (principal ? `${principal.id}:${headerKey}` : headerKey) : input.idempotencyKey;
+        const idempotencyKey = headerKey
+          ? principal
+            ? `${principal.id.length}:${principal.id}:${headerKey}`
+            : headerKey
+          : input.idempotencyKey;
         const owner = input.owner ?? principal?.id;
         const payment = await payments.createPayment(
           providerId,
