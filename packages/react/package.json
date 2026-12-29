@@ -1,6 +1,6 @@
 {
   "name": "@payments-kit/react",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "React bindings for @payments-kit/client.",
   "license": "MIT OR Apache-2.0",
   "repository": { "type": "git", "url": "git+https://github.com/s26102000s/payments-kit.git", "directory": "packages/react" },

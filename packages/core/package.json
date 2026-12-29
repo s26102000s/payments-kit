@@ -1,6 +1,6 @@
 {
   "name": "@payments-kit/core",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Provider-agnostic payments core: provider contract, registry, normalized events, idempotency.",
   "license": "MIT OR Apache-2.0",
   "repository": { "type": "git", "url": "git+https://github.com/s26102000s/payments-kit.git", "directory": "packages/core" },

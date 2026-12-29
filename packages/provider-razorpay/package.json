@@ -1,6 +1,6 @@
 {
   "name": "@payments-kit/provider-razorpay",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Razorpay adapter for @payments-kit/core (Orders, capture, refunds, webhooks). No SDK dependency.",
   "license": "MIT OR Apache-2.0",
   "repository": { "type": "git", "url": "git+https://github.com/s26102000s/payments-kit.git", "directory": "packages/provider-razorpay" },

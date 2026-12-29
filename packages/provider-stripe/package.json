@@ -1,6 +1,6 @@
 {
   "name": "@payments-kit/provider-stripe",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Stripe adapter for @payments-kit/core (PaymentIntents + webhooks).",
   "license": "MIT OR Apache-2.0",
   "repository": { "type": "git", "url": "git+https://github.com/s26102000s/payments-kit.git", "directory": "packages/provider-stripe" },

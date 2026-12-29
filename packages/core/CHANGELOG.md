@@ -1,0 +1,13 @@
+# @payments-kit/core
+
+## 0.1.0
+
+### Minor Changes
+
+- 97ce42a: First public release.
+
+  - `core`: provider contract, enable/disable per request, normalized statuses, idempotency, webhook de-duplication, compare-and-set updates, reconciliation, redaction, conformance suites.
+  - `server`: Web-standard handler with pluggable authentication, authorization, rate limiting and safe request logging; Node/Express adapter.
+  - `client` and `react`: browser SDK and hooks; no secrets in the browser.
+  - `provider-stripe` (verified against Stripe test mode), `provider-razorpay` (verified against Razorpay test mode except webhooks and refunds), `provider-mock`.
+  - `store-sql`: PostgreSQL, MySQL and SQLite stores, verified with the concurrency conformance suite.
