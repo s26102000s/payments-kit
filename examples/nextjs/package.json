@@ -1,0 +1,25 @@
+{
+  "name": "example-nextjs",
+  "private": true,
+  "type": "module",
+  "volta": {
+    "extends": "../../package.json"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build:app": "next build",
+    "start": "next start",
+    "smoke": "node smoke.mjs"
+  },
+  "dependencies": {
+    "@payments-kit/client": "workspace:*",
+    "@payments-kit/core": "workspace:*",
+    "@payments-kit/provider-razorpay": "workspace:*",
+    "@payments-kit/react": "workspace:*",
+    "@payments-kit/server": "workspace:*",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "server-only": "^0.0.1"
+  }
+}

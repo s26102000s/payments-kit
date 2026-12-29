@@ -19,7 +19,22 @@ APIs but has not been run, so test it before relying on it.
 
 ---
 
-## 1. Express + Stripe + PostgreSQL + React (Run: the pieces; Express itself: Sketch)
+## 1. Express + Stripe + PostgreSQL + React (Run)
+
+The Express wiring runs in CI in [`examples/express`](../examples/express), with Razorpay and real signed
+webhooks. Wiring is the same for every gateway. Stripe, PostgreSQL and the React hooks are tested on their own.
+
+**Mount order matters.** Mount `toNodeListener(handler)` before `express.json()`. A JSON parser re-encodes the
+body, the bytes no longer match the gateway's signature, and every genuine webhook is rejected with 400. If a
+global parser must come first, give the payments path the raw bytes:
+
+```js
+app.use('/payments', express.raw({ type: '*/*' })); // before express.json()
+app.use(express.json());
+app.use('/payments', toNodeListener(handler));
+```
+
+Both the failure and this fix are covered by the example's test.
 
 ```js
 // server.js
@@ -95,7 +110,15 @@ function PayButton({ orderId }) {
 export default ({ orderId }) => <PaymentsProvider client={client}><PayButton orderId={orderId} /></PaymentsProvider>;
 ```
 
-## 2. Next.js App Router + Razorpay + MySQL (Sketch)
+## 2. Next.js App Router + Razorpay + MySQL (Run)
+
+[`examples/nextjs`](../examples/nextjs) runs in CI. The test does a production build, runs `next start`, and sends
+signed Razorpay webhooks to the route handler. Route handlers get the raw body untouched, so no extra setup is needed.
+The example uses an in-memory store; the MySQL store below is tested on its own in `store-sql`.
+
+Two details from the example worth copying:
+- Create the payments instance lazily (on first request), so `next build` does not need your secrets.
+- Keep it on `globalThis`, so all route handlers in a process (and dev-mode reloads) share one instance.
 
 ```js
 // lib/payments.js
