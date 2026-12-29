@@ -1,6 +1,6 @@
 {
   "name": "@payments-kit/server",
-  "version": "0.1.3",
+  "version": "0.1.4",
   "description": "HTTP handlers for @payments-kit/core. Web-standard Request/Response, plus Node/Express adapter.",
   "keywords": ["payments-kit", "payments", "payment-gateway", "checkout", "typescript", "nodejs", "webhooks", "http", "express", "nextjs", "hono", "authentication", "rate-limit"],
   "license": "MIT OR Apache-2.0",

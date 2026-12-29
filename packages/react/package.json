@@ -1,6 +1,6 @@
 {
   "name": "@payments-kit/react",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "React bindings for @payments-kit/client.",
   "keywords": ["payments-kit", "payments", "payment-gateway", "checkout", "typescript", "nodejs", "react", "hooks", "react-hooks", "frontend"],
   "license": "MIT OR Apache-2.0",

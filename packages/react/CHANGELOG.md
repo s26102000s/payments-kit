@@ -1,5 +1,12 @@
 # @payments-kit/react
 
+## 0.1.3
+
+### Patch Changes
+
+- 0c787e9: Docs: the README now shows all four exports (`PaymentsProvider`, `usePaymentMethods`, `useCreatePayment`, `usePaymentsClient`) and links the live `/react` demo. The hooks now have automated tests; the published code is unchanged.
+- @payments-kit/client@0.1.2
+
 ## 0.1.2
 
 ### Patch Changes
