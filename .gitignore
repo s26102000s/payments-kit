@@ -11,3 +11,5 @@ coverage
 .check*.log
 live*.txt
 *.log
+.next
+next-env.d.ts

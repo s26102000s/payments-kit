@@ -207,6 +207,14 @@ Try it live: the [`/react` demo](https://payments-kit-demo.onrender.com/react) r
 flows through these hooks (source in [examples/demo/react.html](examples/demo/react.html)). More in the
 [react README](packages/react/README.md).
 
+## Framework examples
+
+Both run in CI against a fake Razorpay API, with real signed webhooks:
+
+- [examples/express](examples/express): Express 5. Shows why the handler goes before `express.json()`, and the
+  `express.raw()` fix when it can't.
+- [examples/nextjs](examples/nextjs): Next.js App Router, with route handlers and a client component using the React hooks.
+
 ## Bring your own gateway
 
 Implement `PaymentProvider` from `@payments-kit/core` and pass it in `providers`. Verify it with the conformance suite:
