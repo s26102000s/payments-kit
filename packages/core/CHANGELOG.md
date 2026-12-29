@@ -1,5 +1,12 @@
 # @payments-kit/core
 
+## 0.1.3
+
+### Patch Changes
+
+- - `provider-razorpay`: README notes that real webhook delivery is verified against Razorpay test mode (on the public demo).
+  - `core`: the store conformance suite now uses a real Unicode sample (it was garbled) when checking that metadata round-trips.
+
 ## 0.1.2
 
 ### Patch Changes
