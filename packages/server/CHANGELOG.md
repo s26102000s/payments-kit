@@ -1,5 +1,11 @@
 # @payments-kit/server
 
+## 0.1.3
+
+### Patch Changes
+
+- Request log entries for errors now include `errorMessage`: the message already sent to the client (at most 200 characters). Unexpected errors are still logged only as "Internal error".
+
 ## 0.1.2
 
 ### Patch Changes

@@ -1,5 +1,10 @@
 # payments-kit
 
+[![CI](https://github.com/s26102000s/payments-kit/actions/workflows/ci.yml/badge.svg)](https://github.com/s26102000s/payments-kit/actions/workflows/ci.yml)
+[![npm](https://img.shields.io/npm/v/@payments-kit/core?label=%40payments-kit%2Fcore)](https://www.npmjs.com/package/@payments-kit/core)
+[![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](#license)
+[![Live demo](https://img.shields.io/badge/demo-test%20mode-brightgreen)](https://payments-kit-demo.onrender.com)
+
 Pluggable payment gateways for Node. A small core, one adapter per gateway, and a separate browser SDK.
 Secrets stay on the server. Works from TypeScript and plain JavaScript (ESM and CommonJS).
 
@@ -21,6 +26,17 @@ after idle time takes about a minute. Source in [examples/demo](examples/demo).
 | `@payments-kit/react` | browser | `PaymentsProvider`, `usePaymentMethods`, `useCreatePayment` |
 
 Install only what you use. Unused gateways add no code.
+
+## Gateway status
+
+"Verified" means run against the gateway's real test mode, not only against fakes.
+
+| Gateway | Create / pay | Webhooks | Capture | Refunds | `sync()` | Status |
+|---|---|---|---|---|---|---|
+| Stripe | Verified (API + browser) | Verified | Verified | Verified | Verified | **Verified** |
+| Razorpay | Verified (API + browser) | Verified | Tested with fakes | Pending a real-mode test | Verified | **Verified, refunds pending** |
+| Mock | n/a (in memory) | Simulated | Yes | Yes | Yes | For tests and demos |
+| PhonePe, Paytm, Cashfree, PayU, BillDesk | Not built yet | | | | | [Request one](https://github.com/s26102000s/payments-kit/issues/new/choose) or build it with the provider contract |
 
 **Docs:** each package has its own README (linked in the table below), and [docs/recipes.md](docs/recipes.md)
 shows full combinations: Express + Stripe + Postgres + React, Next.js + Razorpay + MySQL, several gateways
@@ -175,7 +191,9 @@ It syncs payments stuck in `pending`, `requires_action` or `processing` for 15+ 
 (all configurable). Running it on several servers is safe but unnecessary.
 
 **Logging.** `log` on the handler gets one entry per request (`method`, route pattern, `status`, `durationMs`,
-`principalId`, `providerId`, `errorCode`), with no headers, bodies, query strings or ids. For anything else,
+`principalId`, `providerId`, and for errors `errorCode` and `errorMessage`), with no headers, bodies, query strings
+or ids. `errorMessage` is the message already sent to the client, so a misconfigured key shows up as
+"Razorpay rejected the API credentials" instead of a bare `provider_error`. For anything else,
 `redact(value)` from core masks secret-looking fields and known formats (`sk_…`, `whsec_…`, client secrets, Bearer tokens).
 The library itself never logs.
 

@@ -86,6 +86,12 @@ export interface RequestLogEntry {
   providerId?: string;
   /** Error code from the response body, for 4xx/5xx. */
   errorCode?: string;
+  /**
+   * Error message from the response body, for 4xx/5xx, at most 200 characters. These are the messages already
+   * sent to the client (PaymentError messages never contain secrets; unexpected errors are reported as
+   * "Internal error"), so they are safe to log.
+   */
+  errorMessage?: string;
 }
 
 const STATUS_BY_CODE: Record<PaymentErrorCode, number> = {
@@ -170,12 +176,15 @@ export function createPaymentsHandler(options: PaymentsHandlerOptions) {
     const meta: Meta = { route: 'unknown' };
     const response = await route(request, meta);
     let errorCode: string | undefined;
+    let errorMessage: string | undefined;
     if (response.status >= 400) {
-      errorCode = await response
+      const error = await response
         .clone()
         .json()
-        .then((b: { error?: { code?: string } }) => b?.error?.code)
+        .then((b: { error?: { code?: unknown; message?: unknown } }) => b?.error)
         .catch(() => undefined);
+      if (typeof error?.code === 'string') errorCode = error.code;
+      if (typeof error?.message === 'string') errorMessage = error.message.slice(0, 200);
     }
     try {
       options.log({
@@ -187,6 +196,7 @@ export function createPaymentsHandler(options: PaymentsHandlerOptions) {
         ...(meta.principalId && { principalId: meta.principalId }),
         ...(meta.providerId && { providerId: meta.providerId }),
         ...(errorCode && { errorCode }),
+        ...(errorMessage && { errorMessage }),
       });
     } catch {
       // A broken logger must never break payments.

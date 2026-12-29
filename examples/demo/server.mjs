@@ -188,6 +188,39 @@ async function app(request) {
     return json(200, { ok: true });
   }
 
+  // Refund the visitor's own captured payment: "half" first, then "rest".
+  if (url.pathname === '/demo/refund' && method === 'POST') {
+    const session = sessionOf(request);
+    if (!session) return json(401, { error: { code: 'unauthorized', message: 'Reload the page first' } });
+    if (!perVisitor({ action: 'intent.create', principal: { id: session }, request })) {
+      return json(429, { error: { code: 'rate_limited', message: 'Too many requests' } });
+    }
+    const body = await request.json().catch(() => ({}));
+    const payment = typeof body.paymentId === 'string' ? await payments.getPayment(body.paymentId) : null;
+    if (!payment || payment.owner !== session) {
+      return json(404, { error: { code: 'payment_not_found', message: 'Payment not found' } });
+    }
+    const remaining = payment.amount - payment.refundedAmount;
+    const amount = body.part === 'half' ? Math.floor(payment.amount / 2) : remaining;
+    try {
+      const updated = await payments.refund(payment.id, { amount, reason: 'requested_by_customer' });
+      record({
+        kind: 'refund',
+        provider: payment.providerId,
+        payment: short(payment.id),
+        status: updated.status,
+        detail: `refunded ${amount} (total ${updated.refundedAmount} of ${updated.amount})`,
+      });
+      return json(200, { payment: { id: updated.id, status: updated.status, amount: updated.amount, refundedAmount: updated.refundedAmount, currency: updated.currency } });
+    } catch (error) {
+      const code = error?.code ?? 'internal_error';
+      record({ kind: 'rejected', provider: payment.providerId, payment: short(payment.id), detail: `refund failed: ${code}` });
+      const status = code === 'invalid_state' ? 409 : code === 'invalid_request' || code === 'unsupported_operation' ? 400 : 502;
+      if (status === 502) console.error('[refund]', redact(error));
+      return json(status, { error: { code, message: error?.code ? error.message : 'Refund failed' } });
+    }
+  }
+
   if (url.pathname.startsWith('/payments/')) return route(request);
   return json(404, { error: { code: 'not_found' } });
 }

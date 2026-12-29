@@ -29,6 +29,31 @@ describe('request logging', () => {
     for (const leak of ['tok_secret_value', created.payment.id, 'mock_pay_', '_secret', 'x=1']) expect(text).not.toContain(leak);
   });
 
+  it('logs the client-facing error message, but never the text of unexpected errors', async () => {
+    const entries: RequestLogEntry[] = [];
+    const handler = createPaymentsHandler({
+      payments: createPayments({ providers: [mockProvider()], enabled: [] }),
+      allowAnonymous: true,
+      resolveIntent: () => ({ amount: 100, currency: 'USD' }),
+      log: (e) => entries.push(e),
+    });
+    const crashing = createPaymentsHandler({
+      payments: createPayments({ providers: [mockProvider()] }),
+      allowAnonymous: true,
+      resolveIntent: () => {
+        throw new Error('db password hunter2 leaked');
+      },
+      log: (e) => entries.push(e),
+    });
+    const body = JSON.stringify({ providerId: 'mock' });
+    await handler(new Request('http://x/payments/intents', { method: 'POST', body }));
+    await crashing(new Request('http://x/payments/intents', { method: 'POST', body }));
+
+    expect(entries[0]).toMatchObject({ status: 403, errorCode: 'provider_disabled', errorMessage: 'Payment provider "mock" is not enabled' });
+    expect(entries[1]).toMatchObject({ status: 500, errorCode: 'internal_error', errorMessage: 'Internal error' });
+    expect(JSON.stringify(entries)).not.toContain('hunter2');
+  });
+
   it('a throwing logger does not break requests', async () => {
     const handler = createPaymentsHandler({
       payments: createPayments({ providers: [mockProvider()] }),

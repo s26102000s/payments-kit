@@ -80,6 +80,20 @@ try {
   assert.match(latest?.detail ?? '', /gateway said failed, kept captured/);
   step('late failure after capture ignored; feed shows it as stale');
 
+  // Refunds: other visitors cannot refund; half, then the rest; then nothing left to refund.
+  const refund = (c, part) => fetch(`${BASE}/demo/refund`, { method: 'POST', body: JSON.stringify({ paymentId: created.payment.id, part }), ...as(c) });
+  assert.equal((await refund(other, 'half')).status, 404);
+  const half = await (await refund(cookie, 'half')).json();
+  assert.deepEqual([half.payment.status, half.payment.refundedAmount], ['partially_refunded', 999]);
+  const rest = await (await refund(cookie, 'rest')).json();
+  assert.deepEqual([rest.payment.status, rest.payment.refundedAmount], ['refunded', 1999]);
+  const again = await refund(cookie, 'rest');
+  assert.equal(again.status, 409);
+  assert.equal((await again.json()).error.code, 'invalid_state');
+  const refundEvents = (await (await fetch(`${BASE}/demo/events`)).json()).events.filter((e) => e.kind === 'refund');
+  assert.equal(refundEvents.length, 2);
+  step("refund half -> partially_refunded, rest -> refunded, a third refund is refused; others can't refund");
+
   // 7. Forged webhooks are rejected and shown in the feed.
   const forged = await fetch(`${BASE}/payments/webhooks/mock`, { method: 'POST', body: '{"id":"x"}', headers: { 'x-mock-signature': 'forged' } });
   assert.equal(forged.status, 400);

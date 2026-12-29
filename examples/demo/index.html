@@ -17,7 +17,7 @@
       pre, .log { background: #f6f6f6; padding: 10px; border-radius: 6px; font-size: 13px; white-space: pre-wrap; }
       .log { max-height: 420px; overflow: auto; }
       .row { padding: 3px 0; border-bottom: 1px solid #e8e8e8; }
-      .applied { color: #0a6b2d; } .duplicate { color: #6b5a0a; } .rejected { color: #a01616; } .reconciled { color: #1546a0; } .stale { color: #7a3fa0; }
+      .applied { color: #0a6b2d; } .duplicate { color: #6b5a0a; } .rejected { color: #a01616; } .reconciled { color: #1546a0; } .stale { color: #7a3fa0; } .refund { color: #0b6b6b; }
       small, .muted { color: #666; }
       code { background: #f0f0f0; padding: 1px 4px; border-radius: 4px; }
     </style>
@@ -86,14 +86,40 @@
         setStatus(`Payment ${settled.id.slice(0, 8)}: ${settled.status} (${money(settled)})` +
           (['pending', 'requires_action', 'processing'].includes(settled.status)
             ? '\nStill waiting. Without a webhook, the reconciler confirms it within about 2 minutes.' : ''));
-        if (FINAL_SUCCESS.includes(settled.status)) {
-          $('checkout').replaceChildren(
-            el('p', { textContent: 'Captured. Any later "failed" update from the gateway is ignored, because a late or ' +
-              'out-of-order message must never undo money that was collected. Watch the feed: it shows as "stale".' }),
-            ...(method ? [el('button', { className: 'primary', textContent: 'Start a new payment', onclick: () => start(method) })] : []),
-          );
-        }
+        if (FINAL_SUCCESS.includes(settled.status)) showRefunds(settled, method);
         return settled;
+      }
+
+      function showRefunds(payment, method) {
+        const refund = (part) => async () => {
+          for (const b of $('checkout').querySelectorAll('button')) b.disabled = true;
+          setStatus(`Refunding ${part === 'half' ? 'half' : 'the rest'} of ${payment.id.slice(0, 8)}…`);
+          const res = await fetch('/demo/refund', {
+            method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' },
+            body: JSON.stringify({ paymentId: payment.id, part }),
+          });
+          const body = await res.json().catch(() => ({}));
+          if (!res.ok) {
+            setStatus(`Refund failed: ${body.error?.message ?? res.status}`);
+            return showRefunds(payment, method);
+          }
+          const p = { ...payment, ...body.payment };
+          setStatus(`Payment ${p.id.slice(0, 8)}: ${p.status}, refunded ${money({ ...p, amount: p.refundedAmount })} of ${money(p)}`);
+          showRefunds(p, method);
+        };
+        const buttons = [];
+        if (payment.status === 'captured') buttons.push(el('button', { textContent: 'Refund half', onclick: refund('half') }));
+        if (['captured', 'partially_refunded'].includes(payment.status)) {
+          buttons.push(el('button', { textContent: payment.status === 'captured' ? 'Refund all' : 'Refund the rest', onclick: refund('rest') }));
+        }
+        $('checkout').replaceChildren(
+          el('p', { textContent: payment.status === 'refunded'
+            ? 'Fully refunded. This is a final status: nothing can change it any more.'
+            : 'Captured. A later "failed" update from the gateway is ignored (shown as "stale" in the feed), because a late ' +
+              'message must never undo money that was collected. You can refund it below.' }),
+          ...buttons,
+          ...(method ? [el('button', { className: 'primary', textContent: 'Start a new payment', onclick: () => start(method) })] : []),
+        );
       }
 
       async function start(method) {

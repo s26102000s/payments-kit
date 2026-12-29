@@ -47,7 +47,7 @@ const handler = createPaymentsHandler({
 | `authorize({ action, principal, request, providerId?, payment? })` | Your policy. `action`: `methods.list`, `intent.create`, `intent.read`. |
 | `resolveContext({ request, principal })` | Value passed to core's `enabled` resolver (country, tenant...). |
 | `rateLimit({ action, principal, request })` | Return `false` to answer 429. |
-| `log(entry)` | One safe entry per request (no headers, bodies, ids or secrets). |
+| `log(entry)` | One safe entry per request: method, route pattern, status, duration, principal, provider, and for errors `errorCode` plus the client-facing `errorMessage`. No headers, bodies, ids or secrets. |
 | `onError(error, request)` | Unexpected errors; never shown to clients. Pass through `redact()`. |
 | `basePath` | URL prefix, default `/payments`. |
 
