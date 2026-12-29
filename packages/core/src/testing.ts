@@ -118,7 +118,7 @@ export function runStoreConformance({ create, test }: StoreConformanceOptions): 
       const input = sampleRecord({
         orderId: 'order_1',
         owner: 'user_1',
-        metadata: { a: 'b', unicode: '��' },
+        metadata: { a: 'b', unicode: 'ü€ ₹ 支付' },
         clientAction: { type: 'redirect', url: 'https://example.com/pay?x=1' },
         amount: 9_007_199_254_740, // large but safe integer
       });
