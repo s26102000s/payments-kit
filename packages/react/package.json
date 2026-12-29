@@ -2,7 +2,7 @@
   "name": "@payments-kit/react",
   "version": "0.1.1",
   "description": "React bindings for @payments-kit/client.",
-  "keywords": ["payments", "payment-gateway", "checkout", "typescript", "nodejs", "react", "hooks", "react-hooks", "frontend"],
+  "keywords": ["payments-kit", "payments", "payment-gateway", "checkout", "typescript", "nodejs", "react", "hooks", "react-hooks", "frontend"],
   "license": "MIT OR Apache-2.0",
   "repository": { "type": "git", "url": "git+https://github.com/s26102000s/payments-kit.git", "directory": "packages/react" },
   "homepage": "https://github.com/s26102000s/payments-kit/tree/main/packages/react#readme",

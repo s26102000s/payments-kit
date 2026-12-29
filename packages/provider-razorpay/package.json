@@ -2,7 +2,7 @@
   "name": "@payments-kit/provider-razorpay",
   "version": "0.1.1",
   "description": "Razorpay adapter for @payments-kit/core (Orders, capture, refunds, webhooks). No SDK dependency.",
-  "keywords": ["payments", "payment-gateway", "checkout", "typescript", "nodejs", "razorpay", "upi", "india", "inr", "netbanking", "cards", "refunds", "webhooks"],
+  "keywords": ["payments-kit", "payments", "payment-gateway", "checkout", "typescript", "nodejs", "razorpay", "upi", "india", "inr", "netbanking", "cards", "refunds", "webhooks"],
   "license": "MIT OR Apache-2.0",
   "repository": { "type": "git", "url": "git+https://github.com/s26102000s/payments-kit.git", "directory": "packages/provider-razorpay" },
   "homepage": "https://github.com/s26102000s/payments-kit/tree/main/packages/provider-razorpay#readme",

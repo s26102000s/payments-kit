@@ -2,7 +2,7 @@
   "name": "@payments-kit/provider-stripe",
   "version": "0.1.1",
   "description": "Stripe adapter for @payments-kit/core (PaymentIntents + webhooks).",
-  "keywords": ["payments", "payment-gateway", "checkout", "typescript", "nodejs", "stripe", "payment-intents", "cards", "refunds", "webhooks"],
+  "keywords": ["payments-kit", "payments", "payment-gateway", "checkout", "typescript", "nodejs", "stripe", "payment-intents", "cards", "refunds", "webhooks"],
   "license": "MIT OR Apache-2.0",
   "repository": { "type": "git", "url": "git+https://github.com/s26102000s/payments-kit.git", "directory": "packages/provider-stripe" },
   "homepage": "https://github.com/s26102000s/payments-kit/tree/main/packages/provider-stripe#readme",

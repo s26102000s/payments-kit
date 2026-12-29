@@ -2,7 +2,7 @@
   "name": "@payments-kit/core",
   "version": "0.1.1",
   "description": "Provider-agnostic payments core: provider contract, registry, normalized events, idempotency.",
-  "keywords": ["payments", "payment-gateway", "checkout", "typescript", "nodejs", "payment-orchestration", "idempotency", "webhooks", "refunds", "upi", "india", "stripe", "razorpay"],
+  "keywords": ["payments-kit", "payments", "payment-gateway", "checkout", "typescript", "nodejs", "payment-orchestration", "idempotency", "webhooks", "refunds", "upi", "india", "stripe", "razorpay"],
   "license": "MIT OR Apache-2.0",
   "repository": { "type": "git", "url": "git+https://github.com/s26102000s/payments-kit.git", "directory": "packages/core" },
   "homepage": "https://github.com/s26102000s/payments-kit/tree/main/packages/core#readme",
