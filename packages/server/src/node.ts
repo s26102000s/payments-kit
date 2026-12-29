@@ -4,6 +4,12 @@ type Handler = (request: Request) => Promise<Response>;
 
 const MAX_BODY_BYTES = 1_000_000;
 
+class BodyTooLargeError extends Error {
+  constructor() {
+    super('Request body too large');
+  }
+}
+
 async function readBody(req: IncomingMessage): Promise<Buffer> {
   // Body parsers (express.json) may have consumed the stream already.
   const parsed = (req as IncomingMessage & { body?: unknown }).body;
@@ -16,7 +22,7 @@ async function readBody(req: IncomingMessage): Promise<Buffer> {
   for await (const chunk of req) {
     const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
     size += buf.length;
-    if (size > MAX_BODY_BYTES) throw new Error('Request body too large');
+    if (size > MAX_BODY_BYTES) throw new BodyTooLargeError();
     chunks.push(buf);
   }
   return Buffer.concat(chunks);
@@ -50,10 +56,17 @@ export function toNodeListener(handler: Handler) {
       res.statusCode = response.status;
       response.headers.forEach((value, key) => res.setHeader(key, value));
       res.end(Buffer.from(await response.arrayBuffer()));
-    } catch {
-      res.statusCode = 500;
+    } catch (error) {
+      const tooLarge = error instanceof BodyTooLargeError;
+      res.statusCode = tooLarge ? 413 : 500;
       res.setHeader('content-type', 'application/json');
-      res.end(JSON.stringify({ error: { code: 'internal_error', message: 'Internal error' } }));
+      res.end(
+        JSON.stringify(
+          tooLarge
+            ? { error: { code: 'payload_too_large', message: 'Request body too large' } }
+            : { error: { code: 'internal_error', message: 'Internal error' } },
+        ),
+      );
     }
   };
 }
