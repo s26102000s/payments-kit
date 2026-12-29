@@ -84,7 +84,18 @@ const payments = createPayments({
   providers,
   store,
   onEvent: (event, payment) =>
-    record({ kind: 'applied', provider: event.providerId, payment: short(payment.id), status: payment.status }),
+    record(
+      event.status === payment.status
+        ? { kind: 'applied', provider: event.providerId, payment: short(payment.id), status: payment.status }
+        : {
+            // Out-of-order or late update: the core refuses to move a payment backwards.
+            kind: 'stale',
+            provider: event.providerId,
+            payment: short(payment.id),
+            status: payment.status,
+            detail: `gateway said ${event.status}, kept ${payment.status} (a late update cannot undo it)`,
+          },
+    ),
 });
 
 startReconciler(payments, {

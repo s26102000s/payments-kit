@@ -17,7 +17,7 @@
       pre, .log { background: #f6f6f6; padding: 10px; border-radius: 6px; font-size: 13px; white-space: pre-wrap; }
       .log { max-height: 420px; overflow: auto; }
       .row { padding: 3px 0; border-bottom: 1px solid #e8e8e8; }
-      .applied { color: #0a6b2d; } .duplicate { color: #6b5a0a; } .rejected { color: #a01616; } .reconciled { color: #1546a0; }
+      .applied { color: #0a6b2d; } .duplicate { color: #6b5a0a; } .rejected { color: #a01616; } .reconciled { color: #1546a0; } .stale { color: #7a3fa0; }
       small, .muted { color: #666; }
       code { background: #f0f0f0; padding: 1px 4px; border-radius: 4px; }
     </style>
@@ -78,12 +78,22 @@
         });
       const money = (p) => new Intl.NumberFormat(undefined, { style: 'currency', currency: p.currency }).format(p.amount / 100);
 
-      async function settle(payment) {
+      const FINAL_SUCCESS = ['captured', 'partially_refunded', 'refunded'];
+
+      async function settle(payment, method) {
         setStatus(`Waiting for the server to confirm ${payment.id.slice(0, 8)}…`);
         const settled = await client.waitForSettled(payment.id, { intervalMs: 2000, timeoutMs: 180000 });
         setStatus(`Payment ${settled.id.slice(0, 8)}: ${settled.status} (${money(settled)})` +
           (['pending', 'requires_action', 'processing'].includes(settled.status)
             ? '\nStill waiting. Without a webhook, the reconciler confirms it within about 2 minutes.' : ''));
+        if (FINAL_SUCCESS.includes(settled.status)) {
+          $('checkout').replaceChildren(
+            el('p', { textContent: 'Captured. Any later "failed" update from the gateway is ignored, because a late or ' +
+              'out-of-order message must never undo money that was collected. Watch the feed: it shows as "stale".' }),
+            ...(method ? [el('button', { className: 'primary', textContent: 'Start a new payment', onclick: () => start(method) })] : []),
+          );
+        }
+        return settled;
       }
 
       async function start(method) {
@@ -103,7 +113,7 @@
               method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' },
               body: JSON.stringify({ paymentId: payment.id, outcome }),
             });
-            await settle(payment);
+            await settle(payment, method);
           };
           $('checkout').append(
             el('p', { textContent: 'The mock gateway sends a signed webhook, twice, so you can see the duplicate ignored.' }),
@@ -115,7 +125,7 @@
           const { keyId, orderId, amount, currency } = payment.clientAction.data;
           const checkout = new window.Razorpay({
             key: keyId, order_id: orderId, amount, currency, name: 'payments-kit demo',
-            handler: () => settle(payment),                      // not proof of payment; the server decides
+            handler: () => settle(payment, method),                      // not proof of payment; the server decides
             modal: { ondismiss: () => setStatus('Checkout closed. The payment stays pending until paid.') },
           });
           checkout.on('payment.failed', (r) => setStatus(`Attempt failed: ${r.error.description}. You can retry.`));
@@ -133,7 +143,7 @@
             pay.disabled = true;
             const { error } = await stripe.confirmPayment({ elements, redirect: 'if_required', confirmParams: { return_url: location.href } });
             if (error) { pay.disabled = false; return setStatus(`Stripe: ${error.message}`); }
-            await settle(payment);
+            await settle(payment, method);
           };
         }
       }

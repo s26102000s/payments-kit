@@ -73,6 +73,13 @@ try {
   assert.equal(events.filter((e) => e.kind === 'duplicate').length, 2);
   step('failed then retried -> captured; each webhook delivered twice, duplicates ignored');
 
+  // A late "failed" after capture must not undo it, and the feed must say so.
+  await complete('fail');
+  assert.equal((await (await fetch(`${BASE}/payments/intents/${created.payment.id}`, as(cookie))).json()).payment.status, 'captured');
+  const latest = (await (await fetch(`${BASE}/demo/events`)).json()).events.find((e) => e.kind === 'stale');
+  assert.match(latest?.detail ?? '', /gateway said failed, kept captured/);
+  step('late failure after capture ignored; feed shows it as stale');
+
   // 7. Forged webhooks are rejected and shown in the feed.
   const forged = await fetch(`${BASE}/payments/webhooks/mock`, { method: 'POST', body: '{"id":"x"}', headers: { 'x-mock-signature': 'forged' } });
   assert.equal(forged.status, 400);
