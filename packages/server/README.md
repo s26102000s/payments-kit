@@ -115,3 +115,9 @@ your own admin endpoints, behind your own authorization.
 
 Tested: Node http and the Web handler (including real Stripe webhooks). The Express, Next.js, Hono, Bun,
 Deno and Workers snippets use the same handler but have not been run in those frameworks here.
+
+## Source code
+
+The source repository (github.com/s26102000s/payments-kit) is **private** for now, so the Repository, Homepage and
+Issues links on this page are not publicly accessible yet. The published package contains everything needed to use it,
+including type definitions. Licensed under MIT OR Apache-2.0 (see the license files in this package).

@@ -73,3 +73,9 @@ Razorpay needs a public HTTPS URL; it rejects `localhost` and common tunnels suc
 
 Verified against real Razorpay test mode: order creation, idempotency, error mapping, Checkout payment
 settled through `reconcile()`. Webhook delivery and refunds are covered by tests against a fake API.
+
+## Source code
+
+The source repository (github.com/s26102000s/payments-kit) is **private** for now, so the Repository, Homepage and
+Issues links on this page are not publicly accessible yet. The published package contains everything needed to use it,
+including type definitions. Licensed under MIT OR Apache-2.0 (see the license files in this package).

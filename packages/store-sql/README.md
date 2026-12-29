@@ -70,3 +70,9 @@ index on `(status, updated_at)`) and `payment_events` (primary key `(provider_id
 
 Atomicity comes from those constraints and versioned `UPDATE ... WHERE version = ?`, so it is safe across many
 servers. Verified with the concurrency conformance suite on SQLite, PostgreSQL 17 and MySQL 8.
+
+## Source code
+
+The source repository (github.com/s26102000s/payments-kit) is **private** for now, so the Repository, Homepage and
+Issues links on this page are not publicly accessible yet. The published package contains everything needed to use it,
+including type definitions. Licensed under MIT OR Apache-2.0 (see the license files in this package).

@@ -59,3 +59,9 @@ function Checkout({ orderId }) {
 
 No UI components are included, so it fits any design system. These hooks are type-checked and built, but not yet
 covered by automated tests.
+
+## Source code
+
+The source repository (github.com/s26102000s/payments-kit) is **private** for now, so the Repository, Homepage and
+Issues links on this page are not publicly accessible yet. The published package contains everything needed to use it,
+including type definitions. Licensed under MIT OR Apache-2.0 (see the license files in this package).

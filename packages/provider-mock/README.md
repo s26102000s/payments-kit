@@ -37,3 +37,9 @@ The browser receives `clientAction: { type: 'client_secret', clientSecret: '<id>
 Use several mocks with different ids to test multi-gateway logic: `mockProvider({ id: 'a' })`, `mockProvider({ id: 'b' })`.
 
 Never register it in production.
+
+## Source code
+
+The source repository (github.com/s26102000s/payments-kit) is **private** for now, so the Repository, Homepage and
+Issues links on this page are not publicly accessible yet. The published package contains everything needed to use it,
+including type definitions. Licensed under MIT OR Apache-2.0 (see the license files in this package).

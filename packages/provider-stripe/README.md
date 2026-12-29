@@ -66,3 +66,9 @@ Every write sends a Stripe idempotency key. `retrieve` is implemented, so `sync(
 Gateway-specific create options go in `providerOptions` (merged into `paymentIntents.create`).
 
 Verified against real Stripe test mode: create, capture, cancel, refunds, `sync()` and real webhook delivery.
+
+## Source code
+
+The source repository (github.com/s26102000s/payments-kit) is **private** for now, so the Repository, Homepage and
+Issues links on this page are not publicly accessible yet. The published package contains everything needed to use it,
+including type definitions. Licensed under MIT OR Apache-2.0 (see the license files in this package).

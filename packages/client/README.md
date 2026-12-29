@@ -64,3 +64,9 @@ The gateway's own success callback is not proof of payment. Show the status from
 what your server learned from the signed webhook.
 
 Using React? See `@payments-kit/react`.
+
+## Source code
+
+The source repository (github.com/s26102000s/payments-kit) is **private** for now, so the Repository, Homepage and
+Issues links on this page are not publicly accessible yet. The published package contains everything needed to use it,
+including type definitions. Licensed under MIT OR Apache-2.0 (see the license files in this package).
