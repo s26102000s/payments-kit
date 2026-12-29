@@ -1,7 +1,8 @@
 {
   "name": "@payments-kit/provider-mock",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "In-memory mock payment provider for development and tests.",
+  "keywords": ["payments", "payment-gateway", "checkout", "typescript", "nodejs", "testing", "mock", "fake", "test-utils"],
   "license": "MIT OR Apache-2.0",
   "repository": { "type": "git", "url": "git+https://github.com/s26102000s/payments-kit.git", "directory": "packages/provider-mock" },
   "homepage": "https://github.com/s26102000s/payments-kit/tree/main/packages/provider-mock#readme",

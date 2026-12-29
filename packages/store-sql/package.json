@@ -1,7 +1,8 @@
 {
   "name": "@payments-kit/store-sql",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "PaymentStore for any SQL database (Postgres, MySQL, SQLite) through a tiny executor interface.",
+  "keywords": ["payments", "payment-gateway", "checkout", "typescript", "nodejs", "database", "sql", "postgres", "postgresql", "mysql", "sqlite"],
   "license": "MIT OR Apache-2.0",
   "repository": { "type": "git", "url": "git+https://github.com/s26102000s/payments-kit.git", "directory": "packages/store-sql" },
   "homepage": "https://github.com/s26102000s/payments-kit/tree/main/packages/store-sql#readme",

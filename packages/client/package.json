@@ -1,7 +1,8 @@
 {
     "name":  "@payments-kit/client",
-    "version":  "0.1.0",
+    "version":  "0.1.1",
     "description":  "Browser SDK for @payments-kit/server. Framework-agnostic, zero dependencies, holds no secrets.",
+  "keywords": ["payments", "payment-gateway", "checkout", "typescript", "nodejs", "browser", "frontend", "sdk", "fetch"],
     "license": "MIT OR Apache-2.0",
   "repository": { "type": "git", "url": "git+https://github.com/s26102000s/payments-kit.git", "directory": "packages/client" },
   "homepage": "https://github.com/s26102000s/payments-kit/tree/main/packages/client#readme",

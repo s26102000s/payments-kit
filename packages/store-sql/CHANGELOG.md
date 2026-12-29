@@ -1,5 +1,13 @@
 # @payments-kit/store-sql
 
+## 0.1.1
+
+### Patch Changes
+
+- Docs: every README now links all payments-kit packages and shows which ones you need. Added npm keywords so the packages show up in search.
+- Updated dependencies
+  - @payments-kit/core@0.1.1
+
 ## 0.1.0
 
 ### Minor Changes
