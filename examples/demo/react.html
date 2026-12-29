@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>payments-kit live demo, React hooks (test mode)</title>
+    <style>
+      :root { font-family: system-ui, sans-serif; color: #1a1a1a; }
+      body { max-width: 760px; margin: 24px auto; padding: 0 16px; }
+      .banner { background: #fff4ce; border: 1px solid #e0c25a; padding: 10px 14px; border-radius: 8px; }
+      section { border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin-top: 20px; }
+      button { padding: 9px 14px; margin: 4px 6px 4px 0; border-radius: 6px; border: 1px solid #888; background: #fff; cursor: pointer; }
+      button.primary { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+      button:disabled { opacity: .5; cursor: default; }
+      pre { background: #f6f6f6; padding: 10px; border-radius: 6px; font-size: 13px; white-space: pre-wrap; }
+      .muted { color: #666; }
+      code { background: #f0f0f0; padding: 1px 4px; border-radius: 4px; }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "react": "https://esm.sh/react@19.3.1",
+          "react/jsx-runtime": "https://esm.sh/react@19.3.1/jsx-runtime",
+          "react-dom/client": "https://esm.sh/react-dom@19.3.1/client?external=react"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <h1>payments-kit live demo: React hooks</h1>
+    <p class="banner"><b>Test mode only.</b> No real money moves. Use test cards or test UPI ids, never real payment details.</p>
+    <p>
+      The same payment flow as the <a href="/">main demo</a>, written with
+      <a href="https://www.npmjs.com/org/payments-kit">@payments-kit/react</a>:
+      <code>PaymentsProvider</code>, <code>usePaymentMethods</code>, <code>useCreatePayment</code> and
+      <code>usePaymentsClient</code>. The webhook feed and refunds are on the main demo page.
+    </p>
+    <div id="root">Loading React...</div>
+    <details>
+      <summary>Test payment details</summary>
+      <ul>
+        <li><b>Mock</b>: choose "Simulate success" or "Simulate failure" (then retry).</li>
+        <li><b>Razorpay</b>: use
+          <a href="https://razorpay.com/docs/payments/payments/test-card-details" target="_blank" rel="noopener">Razorpay's test cards</a> or
+          <a href="https://razorpay.com/docs/payments/payments/test-upi-details" target="_blank" rel="noopener">Razorpay's test UPI details</a>.</li>
+        <li><b>Stripe</b>: card <code>4242 4242 4242 4242</code>, any future date and CVC. Declined: <code>4000 0000 0000 9995</code>.</li>
+      </ul>
+    </details>
+
+    <script type="module">
+      import { createElement as h, useEffect, useRef, useState } from 'react';
+      import { createRoot } from 'react-dom/client';
+      import { createPaymentsClient } from '/client.js';
+      import { PaymentsProvider, useCreatePayment, usePaymentMethods, usePaymentsClient } from '/react.js';
+
+      const SETTLED = ['authorized', 'captured', 'failed', 'canceled', 'partially_refunded', 'refunded'];
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+      const money = (p) => new Intl.NumberFormat(undefined, { style: 'currency', currency: p.currency }).format(p.amount / 100);
+      const short = (id) => id.slice(0, 8);
+      const loadScript = (src) =>
+        new Promise((resolve, reject) => {
+          if (document.querySelector(`script[src="${src}"]`)) return resolve();
+          const s = Object.assign(document.createElement('script'), { src, onload: resolve, onerror: () => reject(new Error(`Could not load ${src}`)) });
+          document.head.append(s);
+        });
+
+      // Polls the server (the source of truth) while `active` is true. Temporary errors never stop it.
+      function useSettledPayment(payment, active, onDone) {
+        const client = usePaymentsClient();
+        const [latest, setLatest] = useState(null);
+        const [waited, setWaited] = useState(0);
+        useEffect(() => {
+          setLatest(null);
+        }, [payment?.id]);
+        useEffect(() => {
+          if (!payment || !active) return;
+          let cancelled = false;
+          const started = Date.now();
+          (async () => {
+            while (!cancelled && Date.now() - started < 5 * 60_000) {
+              try {
+                const p = await client.getPayment(payment.id);
+                if (cancelled) return;
+                setLatest(p);
+                if (SETTLED.includes(p.status)) break;
+              } catch {
+                /* keep polling */
+              }
+              setWaited(Math.round((Date.now() - started) / 1000));
+              await sleep(3000);
+            }
+            if (!cancelled) onDone();
+          })();
+          return () => {
+            cancelled = true;
+          };
+        }, [payment?.id, active, client]);
+        return { latest, waited };
+      }
+
+      function MockCheckout({ payment, onSubmitted }) {
+        const [busy, setBusy] = useState(false);
+        const send = (outcome) => async () => {
+          setBusy(true);
+          try {
+            await fetch('/demo/mock/complete', {
+              method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ paymentId: payment.id, outcome }),
+            });
+            onSubmitted();
+          } finally {
+            setBusy(false);
+          }
+        };
+        return h('div', null,
+          h('p', null, 'The mock gateway sends a signed webhook, twice, so the server can show the duplicate being ignored.'),
+          h('button', { className: 'primary', disabled: busy, onClick: send('success') }, 'Simulate success'),
+          h('button', { disabled: busy, onClick: send('fail') }, 'Simulate failure'),
+        );
+      }
+
+      function RazorpayCheckout({ payment, onSubmitted, onNote }) {
+        const open = async () => {
+          try {
+            await loadScript('https://checkout.razorpay.com/v1/checkout.js');
+          } catch (e) {
+            return onNote(e.message);
+          }
+          const { keyId, orderId, amount, currency } = payment.clientAction.data;
+          const checkout = new window.Razorpay({
+            key: keyId, order_id: orderId, amount, currency, name: 'payments-kit demo (React)',
+            handler: () => onSubmitted(), // not proof of payment; the server decides
+            modal: { ondismiss: () => onNote('Checkout closed. The payment stays pending until paid.') },
+          });
+          checkout.on('payment.failed', (r) => onNote(`Attempt failed: ${r.error.description}. You can retry.`));
+          checkout.open();
+        };
+        return h('button', { className: 'primary', onClick: open }, `Open Razorpay checkout (${money(payment)})`);
+      }
+
+      function StripeCheckout({ payment, onSubmitted, onNote }) {
+        const mountRef = useRef(null);
+        const stripeRef = useRef(null);
+        const [ready, setReady] = useState(false);
+        const [busy, setBusy] = useState(false);
+
+        useEffect(() => {
+          let cancelled = false;
+          let element;
+          (async () => {
+            try {
+              await loadScript('https://js.stripe.com/v3/');
+            } catch (e) {
+              return onNote(e.message);
+            }
+            if (cancelled) return;
+            const { clientSecret, publishableKey } = payment.clientAction;
+            const stripe = window.Stripe(publishableKey);
+            const elements = stripe.elements({ clientSecret });
+            element = elements.create('payment');
+            element.mount(mountRef.current);
+            element.on('ready', () => !cancelled && setReady(true));
+            stripeRef.current = { stripe, elements };
+          })();
+          return () => {
+            cancelled = true;
+            element?.destroy();
+            stripeRef.current = null;
+          };
+        }, [payment.id]);
+
+        const pay = async () => {
+          if (!stripeRef.current) return;
+          setBusy(true);
+          const { stripe, elements } = stripeRef.current;
+          const { error } = await stripe.confirmPayment({ elements, redirect: 'if_required', confirmParams: { return_url: location.href } });
+          setBusy(false);
+          if (error) return onNote(`Stripe: ${error.message}`);
+          onSubmitted();
+        };
+        return h('div', null,
+          h('div', { ref: mountRef }),
+          h('button', { className: 'primary', disabled: !ready || busy, onClick: pay }, `Pay ${money(payment)}`),
+        );
+      }
+
+      const CHECKOUTS = { mock: MockCheckout, razorpay: RazorpayCheckout, stripe: StripeCheckout };
+
+      function Checkout() {
+        const { methods, loading, error, reload } = usePaymentMethods();
+        const { create, payment, loading: creating, error: createError, reset } = useCreatePayment();
+        const [providerId, setProviderId] = useState(null);
+        const [polling, setPolling] = useState(false);
+        const [note, setNote] = useState('');
+        const { latest, waited } = useSettledPayment(payment, polling, () => setPolling(false));
+
+        const start = async (method) => {
+          reset(); // a new attempt gets a new idempotency key
+          setProviderId(method.id);
+          setPolling(false);
+          setNote('');
+          try {
+            await create({ providerId: method.id });
+          } catch {
+            /* shown from createError */
+          }
+        };
+        const submitted = () => {
+          setNote('');
+          setPolling(true);
+        };
+
+        if (loading) return h('p', null, 'Loading gateways...');
+        if (error) return h('p', null, `Could not load gateways: ${error.message} `, h('button', { onClick: reload }, 'Retry'));
+
+        const current = latest ?? payment;
+        let status = 'Pick a gateway to start.';
+        if (creating) status = 'Creating payment on the server...';
+        else if (createError) status = `Could not create payment: ${createError.message}`;
+        else if (current) {
+          status = `Payment ${short(current.id)}: ${current.status} (${money(current)}, amount set by the server)`;
+          if (polling) {
+            status += `\nWaiting for the server to confirm... (${waited}s)`;
+            if (waited > 20) status += '\nNo webhook yet. The reconciler asks the gateway directly within about 2 minutes.';
+          }
+          if (!polling && latest?.status === 'failed') status += '\nThis attempt failed. You can retry it.';
+        }
+        if (note) status += `\n${note}`;
+
+        const Gateway = payment && CHECKOUTS[providerId];
+        const done = latest && ['captured', 'partially_refunded', 'refunded', 'canceled'].includes(latest.status);
+        return h('section', null,
+          h('h2', null, 'Pay'),
+          h('div', null, methods.map((m) =>
+            h('button', { key: m.id, className: 'primary', disabled: creating, onClick: () => start(m) }, `Pay with ${m.displayName}`))),
+          Gateway && !done && h(Gateway, { key: payment.id, payment, onSubmitted: submitted, onNote: setNote }),
+          done && h('p', null, 'Done. Refunds and the webhook feed for this payment are on the ', h('a', { href: '/' }, 'main demo page'), '.'),
+          h('h3', null, 'Status'),
+          h('pre', null, status),
+        );
+      }
+
+      const client = createPaymentsClient({ baseUrl: '/payments', credentials: 'same-origin' });
+      createRoot(document.getElementById('root')).render(h(PaymentsProvider, { client }, h(Checkout)));
+    </script>
+  </body>
+</html>

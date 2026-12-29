@@ -56,6 +56,9 @@ importers:
       '@payments-kit/provider-stripe':
         specifier: workspace:*
         version: link:../../packages/provider-stripe
+      '@payments-kit/react':
+        specifier: workspace:*
+        version: link:../../packages/react
       '@payments-kit/server':
         specifier: workspace:*
         version: link:../../packages/server

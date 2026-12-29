@@ -15,6 +15,7 @@
     "@payments-kit/provider-mock": "workspace:*",
     "@payments-kit/provider-razorpay": "workspace:*",
     "@payments-kit/provider-stripe": "workspace:*",
+    "@payments-kit/react": "workspace:*",
     "@payments-kit/server": "workspace:*",
     "@payments-kit/store-sql": "workspace:*",
     "pg": "^8.13.0",
