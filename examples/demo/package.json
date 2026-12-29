@@ -1,0 +1,23 @@
+{
+  "name": "example-demo",
+  "private": true,
+  "type": "module",
+  "volta": {
+    "extends": "../../package.json"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "smoke": "node smoke.mjs"
+  },
+  "dependencies": {
+    "@payments-kit/client": "workspace:*",
+    "@payments-kit/core": "workspace:*",
+    "@payments-kit/provider-mock": "workspace:*",
+    "@payments-kit/provider-razorpay": "workspace:*",
+    "@payments-kit/provider-stripe": "workspace:*",
+    "@payments-kit/server": "workspace:*",
+    "@payments-kit/store-sql": "workspace:*",
+    "pg": "^8.13.0",
+    "stripe": "*"
+  }
+}

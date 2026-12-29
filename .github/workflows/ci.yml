@@ -43,3 +43,4 @@ jobs:
       - run: pnpm test
       - run: pnpm --filter example-node-js smoke
       - run: pnpm --filter example-node-js verify
+      - run: pnpm --filter example-demo smoke

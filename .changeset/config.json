@@ -7,5 +7,5 @@
   "access": "public",
   "baseBranch": "main",
   "updateInternalDependencies": "patch",
-  "ignore": ["example-node-js", "example-stripe"]
+  "ignore": ["example-node-js", "example-stripe", "example-razorpay", "example-demo"]
 }

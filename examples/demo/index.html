@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>payments-kit live demo (test mode)</title>
+    <style>
+      :root { font-family: system-ui, sans-serif; color: #1a1a1a; }
+      body { max-width: 960px; margin: 24px auto; padding: 0 16px; }
+      .banner { background: #fff4ce; border: 1px solid #e0c25a; padding: 10px 14px; border-radius: 8px; }
+      .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 20px; }
+      @media (max-width: 760px) { .grid { grid-template-columns: 1fr; } }
+      section { border: 1px solid #ddd; border-radius: 8px; padding: 16px; }
+      button { padding: 9px 14px; margin: 4px 6px 4px 0; border-radius: 6px; border: 1px solid #888; background: #fff; cursor: pointer; }
+      button.primary { background: #1a1a1a; color: #fff; border-color: #1a1a1a; }
+      button:disabled { opacity: .5; cursor: default; }
+      pre, .log { background: #f6f6f6; padding: 10px; border-radius: 6px; font-size: 13px; white-space: pre-wrap; }
+      .log { max-height: 420px; overflow: auto; }
+      .row { padding: 3px 0; border-bottom: 1px solid #e8e8e8; }
+      .applied { color: #0a6b2d; } .duplicate { color: #6b5a0a; } .rejected { color: #a01616; } .reconciled { color: #1546a0; }
+      small, .muted { color: #666; }
+      code { background: #f0f0f0; padding: 1px 4px; border-radius: 4px; }
+    </style>
+  </head>
+  <body>
+    <h1>payments-kit live demo</h1>
+    <p class="banner"><b>Test mode only.</b> No real money moves. Use test cards or test UPI ids, never real payment details.</p>
+    <p>
+      One API for every gateway: the server decides the amount, keeps all secrets, and learns the result from
+      signed webhooks. Duplicate webhooks are ignored and missed ones are repaired by asking the gateway.
+      <a href="https://github.com/s26102000s/payments-kit">Source</a> ·
+      <a href="https://www.npmjs.com/org/payments-kit">npm</a>
+    </p>
+
+    <div class="grid">
+      <section>
+        <h2>1. Pay</h2>
+        <div id="methods">Loading gateways…</div>
+        <div id="checkout"></div>
+        <h3>Status</h3>
+        <pre id="status">Pick a gateway to start.</pre>
+        <details>
+          <summary>Test payment details</summary>
+          <ul>
+            <li><b>Mock</b>: choose "Simulate success" or "Simulate failure" (then retry).</li>
+            <li><b>Razorpay</b>: card <code>4111 1111 1111 1111</code>, any future date and CVV, or UPI <code>success@razorpay</code> / <code>failure@razorpay</code>.</li>
+            <li><b>Stripe</b>: card <code>4242 4242 4242 4242</code>, any future date and CVC. Declined: <code>4000 0000 0000 9995</code>.</li>
+          </ul>
+        </details>
+      </section>
+
+      <section>
+        <h2>2. What the server saw</h2>
+        <p class="muted">Live feed of webhooks and repairs (all visitors, short ids only).</p>
+        <div id="events" class="log">No events yet.</div>
+        <h3>Setup</h3>
+        <pre id="info">…</pre>
+      </section>
+    </div>
+
+    <script type="module">
+      import { createPaymentsClient } from '/client.js';
+
+      const client = createPaymentsClient({ baseUrl: '/payments', credentials: 'same-origin' });
+      const $ = (id) => document.getElementById(id);
+      const setStatus = (text) => ($('status').textContent = text);
+      const el = (tag, props = {}, children = []) => {
+        const node = Object.assign(document.createElement(tag), props);
+        for (const child of children) node.append(child);
+        return node;
+      };
+      const loadScript = (src) =>
+        new Promise((resolve, reject) => {
+          if (document.querySelector(`script[src="${src}"]`)) return resolve();
+          document.head.append(el('script', { src, onload: resolve, onerror: () => reject(new Error(`Could not load ${src}`)) }));
+        });
+      const money = (p) => new Intl.NumberFormat(undefined, { style: 'currency', currency: p.currency }).format(p.amount / 100);
+
+      async function settle(payment) {
+        setStatus(`Waiting for the server to confirm ${payment.id.slice(0, 8)}…`);
+        const settled = await client.waitForSettled(payment.id, { intervalMs: 2000, timeoutMs: 180000 });
+        setStatus(`Payment ${settled.id.slice(0, 8)}: ${settled.status} (${money(settled)})` +
+          (['pending', 'requires_action', 'processing'].includes(settled.status)
+            ? '\nStill waiting. Without a webhook, the reconciler confirms it within about 2 minutes.' : ''));
+      }
+
+      async function start(method) {
+        $('checkout').replaceChildren();
+        setStatus('Creating payment on the server…');
+        let payment;
+        try {
+          payment = await client.createIntent({ providerId: method.id }, { idempotencyKey: crypto.randomUUID() });
+        } catch (e) {
+          return setStatus(`Could not create payment: ${e.message}`);
+        }
+        setStatus(`Created ${payment.id.slice(0, 8)} for ${money(payment)} (amount set by the server).`);
+
+        if (method.id === 'mock') {
+          const send = (outcome) => async () => {
+            await fetch('/demo/mock/complete', {
+              method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' },
+              body: JSON.stringify({ paymentId: payment.id, outcome }),
+            });
+            await settle(payment);
+          };
+          $('checkout').append(
+            el('p', { textContent: 'The mock gateway sends a signed webhook, twice, so you can see the duplicate ignored.' }),
+            el('button', { className: 'primary', textContent: 'Simulate success', onclick: send('success') }),
+            el('button', { textContent: 'Simulate failure', onclick: send('fail') }),
+          );
+        } else if (method.id === 'razorpay') {
+          await loadScript('https://checkout.razorpay.com/v1/checkout.js');
+          const { keyId, orderId, amount, currency } = payment.clientAction.data;
+          const checkout = new window.Razorpay({
+            key: keyId, order_id: orderId, amount, currency, name: 'payments-kit demo',
+            handler: () => settle(payment),                      // not proof of payment; the server decides
+            modal: { ondismiss: () => setStatus('Checkout closed. The payment stays pending until paid.') },
+          });
+          checkout.on('payment.failed', (r) => setStatus(`Attempt failed: ${r.error.description}. You can retry.`));
+          checkout.open();
+        } else if (method.id === 'stripe') {
+          await loadScript('https://js.stripe.com/v3/');
+          const { clientSecret, publishableKey } = payment.clientAction;
+          const stripe = window.Stripe(publishableKey);
+          const elements = stripe.elements({ clientSecret });
+          const mount = el('div', { id: 'stripe-element' });
+          const pay = el('button', { className: 'primary', textContent: `Pay ${money(payment)}` });
+          $('checkout').append(mount, pay);
+          elements.create('payment').mount(mount);
+          pay.onclick = async () => {
+            pay.disabled = true;
+            const { error } = await stripe.confirmPayment({ elements, redirect: 'if_required', confirmParams: { return_url: location.href } });
+            if (error) { pay.disabled = false; return setStatus(`Stripe: ${error.message}`); }
+            await settle(payment);
+          };
+        }
+      }
+
+      async function refreshEvents() {
+        try {
+          const { events } = await (await fetch('/demo/events')).json();
+          if (!events.length) return;
+          $('events').replaceChildren(...events.map((e) => el('div', {
+            className: `row ${e.kind}`,
+            textContent: `${e.at.slice(11, 19)}  ${e.kind.padEnd(10)} ${e.provider ?? ''} ${e.payment ? '#' + e.payment : ''} ${e.status ?? ''} ${e.detail ?? ''}`,
+          })));
+        } catch { /* keep the last view */ }
+      }
+
+      const methods = await client.listMethods();
+      $('methods').replaceChildren(...methods.map((m) => el('button', { className: 'primary', textContent: `Pay with ${m.displayName}`, onclick: () => start(m) })));
+      const info = await (await fetch('/demo/info')).json();
+      $('info').textContent = [
+        `Gateways: ${info.gateways.join(', ')}`,
+        `Storage: ${info.store} (demo data resets when the server restarts)`,
+        ...Object.entries(info.webhookUrls).map(([id, url]) => `${id} webhook: ${url}${info.webhookSecretsSet[id] ? '' : '  (no secret set: reconciler only)'}`),
+      ].join('\n');
+      refreshEvents();
+      setInterval(refreshEvents, 3000);
+    </script>
+  </body>
+</html>
