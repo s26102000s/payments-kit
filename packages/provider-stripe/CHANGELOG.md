@@ -4,7 +4,7 @@
 
 ### Patch Changes
 
-- Docs: every README now links all payments-kit packages and shows which ones you need. Added npm keywords so the packages show up in search.
+- Docs: every README now links to the @payments-kit organization on npm. Added npm keywords so the packages show up in search.
 - Updated dependencies
   - @payments-kit/core@0.1.1
 
