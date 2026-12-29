@@ -211,7 +211,6 @@ Not verified yet:
 
 Before publishing:
 - [ ] Own the `@payments-kit` npm organization (the names are free today), or rename the scope.
-- [ ] Add `repository` / `homepage` fields once the GitHub repository exists.
 - [ ] First commit, a changeset, then `pnpm release`.
 
 Your app still owns: a real `authenticate`, a database store, HTTPS, CSRF protection for cookie sessions,
