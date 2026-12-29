@@ -7,6 +7,8 @@ One Node service that shows payments-kit end to end, in **test mode only**:
 - **Razorpay** and **Stripe**, switched on by their test keys.
 - A live feed of webhooks applied, duplicates ignored, forged webhooks rejected and payments repaired by the
   reconciler.
+- Two front ends on the same server: `/` uses `@payments-kit/client` from plain JavaScript, and `/react` runs the
+  same payment flow with the `@payments-kit/react` hooks (React is loaded from esm.sh; no build step).
 - Each visitor gets an anonymous `HttpOnly` cookie session, so they can only see their own payments.
 - Storage: SQLite on local disk (resets on restart), or Postgres when `DATABASE_URL` is set.
 

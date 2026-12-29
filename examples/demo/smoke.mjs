@@ -117,7 +117,14 @@ try {
   const info = await (await fetch(`${BASE}/demo/info`)).text();
   assert.doesNotMatch(info, /secret_|sk_|whsec_/);
   assert.equal((await fetch(`${BASE}/client.js`)).headers.get('content-type'), 'text/javascript');
-  step('info endpoint has no secrets; client SDK served');
+  const reactJs = await fetch(`${BASE}/react.js`);
+  assert.equal(reactJs.headers.get('content-type'), 'text/javascript');
+  assert.match(await reactJs.text(), /export\s*\{[^}]*useCreatePayment/);
+  const reactPage = await fetch(`${BASE}/react`);
+  assert.equal(reactPage.status, 200);
+  assert.match(reactPage.headers.get('set-cookie') ?? '', /HttpOnly/);
+  assert.match(await reactPage.text(), /from '\/react\.js'/);
+  step('info endpoint has no secrets; client SDK, React hooks and the React page are served');
 
   console.log('\nDemo smoke test passed');
 } finally {

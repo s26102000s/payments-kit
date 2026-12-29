@@ -150,8 +150,12 @@ const handler = createPaymentsHandler({
 });
 
 // ---------- the app (Web Request -> Response) ----------
-const page = readFileSync(new URL('./index.html', import.meta.url));
+const pages = {
+  '/': readFileSync(new URL('./index.html', import.meta.url)),
+  '/react': readFileSync(new URL('./react.html', import.meta.url)),
+};
 const clientSdk = readFileSync(new URL('../../packages/client/dist/index.js', import.meta.url));
+const reactSdk = readFileSync(new URL('../../packages/react/dist/index.js', import.meta.url));
 const json = (status, body, headers = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store', ...headers } });
 const SECURITY = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'same-origin', 'x-frame-options': 'DENY' };
@@ -162,17 +166,18 @@ async function app(request) {
 
   if (url.pathname === '/healthz') return json(200, { ok: true });
 
-  if (url.pathname === '/' && method === 'GET') {
+  if (Object.hasOwn(pages, url.pathname) && method === 'GET') {
     const headers = { 'content-type': 'text/html; charset=utf-8', ...SECURITY };
     if (!sessionOf(request)) {
       const secure = (request.headers.get('x-forwarded-proto') ?? url.protocol).startsWith('https') ? '; Secure' : '';
       headers['set-cookie'] = `${COOKIE}=${crypto.randomUUID()}; Path=/; HttpOnly; SameSite=Lax; Max-Age=86400${secure}`;
     }
-    return new Response(page, { headers });
+    return new Response(pages[url.pathname], { headers });
   }
 
-  if (url.pathname === '/client.js') {
-    return new Response(clientSdk, { headers: { 'content-type': 'text/javascript', 'cache-control': 'public, max-age=300', ...SECURITY } });
+  if (url.pathname === '/client.js' || url.pathname === '/react.js') {
+    const body = url.pathname === '/client.js' ? clientSdk : reactSdk;
+    return new Response(body, { headers: { 'content-type': 'text/javascript', 'cache-control': 'public, max-age=300', ...SECURITY } });
   }
 
   if (url.pathname === '/demo/info' && method === 'GET') {
