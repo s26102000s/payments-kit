@@ -23,7 +23,7 @@ after idle time takes about a minute. Source in [examples/demo](examples/demo).
 | `@payments-kit/store-sql` | server | `PaymentStore` for any SQL database (Postgres, MySQL, SQLite) through a tiny executor interface |
 | `@payments-kit/server` | server | Web-standard `Request`/`Response` handler with pluggable authentication, plus `/node` adapter for Node http and Express |
 | `@payments-kit/client` | browser | Fetch-based SDK, zero dependencies, no secrets |
-| `@payments-kit/react` | browser | `PaymentsProvider`, `usePaymentMethods`, `useCreatePayment` |
+| `@payments-kit/react` | browser | `PaymentsProvider`, `usePaymentMethods`, `useCreatePayment`, `usePaymentsClient` |
 
 Install only what you use. Unused gateways add no code.
 
@@ -160,6 +160,53 @@ const payment = await client.createIntent({ providerId: 'stripe', orderId });
 await client.waitForSettled(payment.id);                          // webhook-confirmed status
 ```
 
+## React
+```sh
+npm install @payments-kit/client @payments-kit/react
+```
+```jsx
+import { createPaymentsClient } from '@payments-kit/client';
+import { PaymentsProvider, usePaymentMethods, useCreatePayment, usePaymentsClient } from '@payments-kit/react';
+
+const client = createPaymentsClient({ baseUrl: '/api/payments' });
+
+export const App = () => (
+  <PaymentsProvider client={client}>
+    <Checkout orderId="order_42" />
+  </PaymentsProvider>
+);
+
+function Checkout({ orderId }) {
+  const { methods, loading, error, reload } = usePaymentMethods();       // enabled methods from your server
+  const { create, loading: creating, error: createError, reset } = useCreatePayment();
+  const client = usePaymentsClient();                                    // for getPayment / waitForSettled
+
+  if (loading) return <p>Loading…</p>;
+  if (error) return <button onClick={reload}>Retry</button>;
+
+  return methods.map((m) => (
+    <button key={m.id} disabled={creating} onClick={async () => {
+      const payment = await create({ providerId: m.id, orderId });
+      // hand payment.clientAction to Stripe Elements / Razorpay Checkout here
+      const settled = await client.waitForSettled(payment.id);           // webhook-confirmed status
+      if (settled.status === 'failed') reset();                          // next attempt gets a new idempotency key
+    }}>
+      Pay with {m.displayName}
+    </button>
+  ));
+}
+```
+| Hook | Returns | Notes |
+|---|---|---|
+| `PaymentsProvider` | n/a | Takes a `client` prop and makes it available to the hooks. |
+| `usePaymentMethods()` | `{ methods, loading, error, reload }` | Loads the methods your server has enabled. |
+| `useCreatePayment()` | `{ create, payment, loading, error, reset }` | Sends one idempotency key per attempt, so a double click or a retry after a network error never creates two payments. Call `reset()` after a failed payment to start a new attempt with a new key. |
+| `usePaymentsClient()` | the client | Throws outside a `PaymentsProvider`. |
+
+Try it live: the [`/react` demo](https://payments-kit-demo.onrender.com/react) runs the mock, Razorpay and Stripe
+flows through these hooks (source in [examples/demo/react.html](examples/demo/react.html)). More in the
+[react README](packages/react/README.md).
+
 ## Bring your own gateway
 
 Implement `PaymentProvider` from `@payments-kit/core` and pass it in `providers`. Verify it with the conformance suite:
@@ -217,6 +264,7 @@ A failed attempt is not final: both gateways let the customer retry, so `failed`
 
 Verified:
 - Unit and integration tests (memory, SQLite, PostgreSQL 17, MySQL 8), lint, typecheck, ESM + CommonJS from plain JS.
+- React hooks: unit tests for loading and errors, idempotency key reuse, and a new key after `reset()`.
 - Stripe against real test mode: create, capture, cancel, partial/full refund, `sync()`, real signed webhook delivery
   through the Stripe CLI, duplicate delivery ignored, forged webhook rejected, and a Payment Element checkout in a
   browser on the public demo, settled by a real webhook.
@@ -229,7 +277,6 @@ Verified:
 Not verified yet:
 - [ ] Framework mounts other than plain Node (Express, Next.js, Hono, Bun, Deno, Workers), MongoDB and D1 stores:
       documented in [docs/recipes.md](docs/recipes.md) as sketches.
-- [ ] Automated tests for `@payments-kit/react`.
 
 Your app still owns: a real `authenticate`, a database store, HTTPS, CSRF protection for cookie sessions,
 and admin routes for capture / refund behind your own authorization.
