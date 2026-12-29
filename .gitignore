@@ -10,3 +10,4 @@ coverage
 .*.log
 .check*.log
 live*.txt
+*.log
